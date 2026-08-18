@@ -1,0 +1,75 @@
+<!-- ================================================================ -->
+<!-- PHASE 11 — Sidebar navigation additions                          -->
+<!-- Copy these <li> blocks into your templates/sidebar.php           -->
+<!-- ================================================================ -->
+
+<!-- ── FINANCIAL TOOLS ───────────────────────────────────────────── -->
+<li class="sidebar-section-title">Financial Tools</li>
+
+<li class="nav-item">
+    <a class="nav-link" href="<?= BASE_URL ?>modules/interest/index.php">
+        <i class="fas fa-percentage"></i>
+        <span>Interest Calculation</span>
+    </a>
+</li>
+
+<li class="nav-item">
+    <a class="nav-link" href="<?= BASE_URL ?>modules/cheques/index.php">
+        <i class="fas fa-money-check-alt"></i>
+        <span>Cheques</span>
+        <?php
+        $pendingChq = Database::fetchOne(
+            "SELECT COUNT(*) AS c FROM cheques
+             WHERE company_id=? AND status IN ('pending','post_dated')
+               AND cheque_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)",
+            [Auth::companyId()]
+        )['c'] ?? 0;
+        if ($pendingChq > 0) echo '<span class="badge bg-warning text-dark ms-auto">'.$pendingChq.'</span>';
+        ?>
+    </a>
+</li>
+
+<li class="nav-item">
+    <a class="nav-link" href="<?= BASE_URL ?>modules/whatsapp/index.php">
+        <i class="fab fa-whatsapp text-success"></i>
+        <span>WhatsApp</span>
+    </a>
+</li>
+
+<!-- ── ADMINISTRATION ────────────────────────────────────────────── -->
+<li class="sidebar-section-title">Administration</li>
+
+<li class="nav-item">
+    <a class="nav-link" href="<?= BASE_URL ?>modules/admin/roles.php">
+        <i class="fas fa-user-shield"></i>
+        <span>Users &amp; Roles</span>
+    </a>
+</li>
+
+<li class="nav-item">
+    <a class="nav-link" href="<?= BASE_URL ?>modules/settings/language.php">
+        <i class="fas fa-language"></i>
+        <span>Languages</span>
+    </a>
+</li>
+
+<li class="nav-item">
+    <a class="nav-link" href="<?= BASE_URL ?>modules/admin/backup.php">
+        <i class="fas fa-database"></i>
+        <span>Backup &amp; Restore</span>
+    </a>
+</li>
+
+<li class="nav-item">
+    <a class="nav-link" href="<?= BASE_URL ?>modules/admin/import_export.php">
+        <i class="fas fa-exchange-alt"></i>
+        <span>Import / Export</span>
+    </a>
+</li>
+
+<li class="nav-item">
+    <a class="nav-link" href="<?= BASE_URL ?>modules/admin/audit_log.php">
+        <i class="fas fa-shield-alt"></i>
+        <span>Audit Log</span>
+    </a>
+</li>
