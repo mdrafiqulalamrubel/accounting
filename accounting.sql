@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Jun 10, 2026 at 08:38 AM
+-- Generation Time: Aug 18, 2026 at 12:08 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -51,6 +51,27 @@ INSERT INTO `account_types` (`id`, `name`, `code`, `normal_balance`, `affects_bs
 (6, 'Expense', 'EXPENSE', 'debit', 0, 1, 0, 6),
 (7, 'Bank', 'BANK', 'debit', 1, 0, 0, 7),
 (8, 'Cash', 'CASH', 'debit', 1, 0, 0, 8);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `api_keys`
+--
+
+CREATE TABLE `api_keys` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `api_key` varchar(100) NOT NULL,
+  `secret_hash` varchar(255) NOT NULL,
+  `permissions` text DEFAULT NULL,
+  `allowed_ips` text DEFAULT NULL,
+  `expires_at` datetime DEFAULT NULL,
+  `is_active` tinyint(1) DEFAULT 1,
+  `last_used` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -113,13 +134,22 @@ CREATE TABLE `attendance` (
 CREATE TABLE `audit_log` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `company_id` int(10) UNSIGNED DEFAULT NULL,
+  `branch_id` int(10) UNSIGNED DEFAULT NULL,
   `user_id` int(10) UNSIGNED DEFAULT NULL,
+  `user_name` varchar(120) DEFAULT NULL,
   `action` varchar(50) DEFAULT NULL,
+  `module` varchar(60) DEFAULT NULL,
   `table_name` varchar(60) DEFAULT NULL,
   `record_id` int(10) UNSIGNED DEFAULT NULL,
+  `record_label` varchar(200) DEFAULT NULL,
   `old_values` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`old_values`)),
   `new_values` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`new_values`)),
+  `changed_fields` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`changed_fields`)),
   `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` varchar(500) DEFAULT NULL,
+  `session_id` varchar(100) DEFAULT NULL,
+  `severity` enum('info','warning','error','critical') DEFAULT 'info',
+  `notes` varchar(500) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -255,8 +285,9 @@ CREATE TABLE `branches` (
 --
 
 INSERT INTO `branches` (`id`, `company_id`, `name`, `code`, `address`, `phone`, `is_head`, `is_active`, `created_at`) VALUES
-(1, 1, 'Head Office', 'HO', NULL, NULL, 1, 1, '2026-06-10 05:58:21'),
-(2, 1, 'Head Office', 'HO', NULL, NULL, 1, 1, '2026-06-10 06:24:41');
+(1, 1, 'Head Office Dhaka', 'HO', NULL, NULL, 1, 1, '2026-06-10 05:58:21'),
+(2, 1, 'Chittagong Branch', 'HO', NULL, NULL, 1, 1, '2026-06-10 06:24:41'),
+(3, 2, 'Main Terminal Branch', 'LOG-MAIN', NULL, NULL, 1, 1, '2026-08-18 09:05:00');
 
 -- --------------------------------------------------------
 
@@ -327,16 +358,16 @@ CREATE TABLE `chart_of_accounts` (
 
 INSERT INTO `chart_of_accounts` (`id`, `company_id`, `parent_id`, `account_type_id`, `code`, `name`, `description`, `level`, `is_group`, `is_bank`, `is_cash`, `bank_name`, `bank_account_no`, `opening_balance`, `ob_type`, `currency_id`, `is_active`, `sort_order`, `created_at`, `updated_at`) VALUES
 (1, 1, NULL, 1, '1000', 'Current Assets', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 10, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(2, 1, NULL, 8, '1010', 'Cash in Hand (Main)', NULL, 1, 0, 0, 1, NULL, NULL, 0.0000, 'debit', NULL, 1, 11, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
+(2, 1, NULL, 8, '1010', 'Main Cash Account', NULL, 1, 0, 0, 1, NULL, NULL, 0.0000, 'debit', NULL, 1, 11, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
 (3, 1, NULL, 8, '1011', 'Cash in Hand (Petty Cash)', NULL, 1, 0, 0, 1, NULL, NULL, 0.0000, 'debit', NULL, 1, 12, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(4, 1, NULL, 7, '1020', 'Bank Accounts', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 13, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
+(4, 1, NULL, 7, '1020', 'City Bank Ltd - A/C 10029384', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 13, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
 (5, 1, NULL, 7, '1021', 'Current Account - Standard Chartered', NULL, 1, 0, 1, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 14, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (6, 1, NULL, 7, '1022', 'Current Account - Dutch Bangla', NULL, 1, 0, 1, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 15, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (7, 1, NULL, 7, '1023', 'Savings Account', NULL, 1, 0, 1, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 16, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(8, 1, NULL, 1, '1030', 'Accounts Receivable', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 17, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
+(8, 1, NULL, 1, '1030', 'Accounts Receivable (Trade Debtors)', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 17, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
 (9, 1, NULL, 1, '1031', 'Sundry Debtors', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 18, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(10, 1, NULL, 1, '1040', 'Inventory / Stock', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 19, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(11, 1, NULL, 1, '1050', 'Prepaid Expenses', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 20, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
+(10, 1, NULL, 1, '1040', 'Stock Inventory Account', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 19, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
+(11, 1, NULL, 1, '1050', 'Fixed Assets - Office Equipment', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 20, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
 (12, 1, NULL, 1, '1060', 'Advances to Suppliers', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 21, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (13, 1, NULL, 1, '1070', 'Accrued Income', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 22, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (14, 1, NULL, 1, '1080', 'Deposits', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 23, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
@@ -354,10 +385,10 @@ INSERT INTO `chart_of_accounts` (`id`, `company_id`, `parent_id`, `account_type_
 (26, 1, NULL, 1, '1173', 'Accumulated Depreciation - Computers', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 40, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (27, 1, NULL, 1, '1174', 'Accumulated Depreciation - Vehicles', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 41, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (28, 1, NULL, 2, '2000', 'Current Liabilities', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 50, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(29, 1, NULL, 2, '2010', 'Accounts Payable', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 51, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
+(29, 1, NULL, 2, '2010', 'Accounts Payable (Trade Creditors)', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 51, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
 (30, 1, NULL, 2, '2011', 'Sundry Creditors', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 52, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(31, 1, NULL, 2, '2020', 'Accrued Expenses', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 53, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(32, 1, NULL, 2, '2030', 'Unearned Revenue', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 54, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
+(31, 1, NULL, 2, '2020', 'TDS Payable Account', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 53, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
+(32, 1, NULL, 2, '2030', 'GST Output Payable', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 54, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
 (33, 1, NULL, 2, '2040', 'Salary Payable', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 55, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (34, 1, NULL, 2, '2050', 'Tax Payable', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 56, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (35, 1, NULL, 2, '2051', 'Income Tax Payable', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 57, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
@@ -369,7 +400,7 @@ INSERT INTO `chart_of_accounts` (`id`, `company_id`, `parent_id`, `account_type_
 (41, 1, NULL, 2, '2110', 'Long Term Loans', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 71, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (42, 1, NULL, 2, '2120', 'Deferred Tax Liabilities', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 72, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (43, 1, NULL, 3, '3000', 'Shareholders Equity', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 80, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(44, 1, NULL, 3, '3010', 'Share Capital', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 81, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
+(44, 1, NULL, 3, '3010', 'Shareholder Capital', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 81, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
 (45, 1, NULL, 3, '3020', 'Retained Earnings', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 82, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (46, 1, NULL, 3, '3030', 'General Reserve', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 83, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (47, 1, NULL, 3, '3040', 'Capital Reserve', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 84, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
@@ -377,9 +408,9 @@ INSERT INTO `chart_of_accounts` (`id`, `company_id`, `parent_id`, `account_type_
 (49, 1, NULL, 3, '3060', 'Current Year Profit/Loss', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 86, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (50, 1, NULL, 3, '3070', 'Drawings', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 87, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (51, 1, NULL, 4, '4000', 'Operating Income', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 100, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(52, 1, NULL, 4, '4010', 'Sales Revenue', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 101, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(53, 1, NULL, 4, '4020', 'Service Revenue', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 102, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(54, 1, NULL, 4, '4030', 'Discount Received', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 103, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
+(52, 1, NULL, 4, '4010', 'Software Sales Revenue', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 101, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
+(53, 1, NULL, 4, '4020', 'IT Consulting Services Income', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 102, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
+(54, 1, NULL, 4, '4030', 'Realized Forex Exchange Gain', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 103, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
 (55, 1, NULL, 4, '4040', 'Commission Received', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 104, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (56, 1, NULL, 4, '4050', 'Rental Income', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 105, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (57, 1, NULL, 4, '4100', 'Other Income', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 110, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
@@ -388,7 +419,7 @@ INSERT INTO `chart_of_accounts` (`id`, `company_id`, `parent_id`, `account_type_
 (60, 1, NULL, 4, '4130', 'Profit on Sale of Assets', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 113, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (61, 1, NULL, 4, '4140', 'Miscellaneous Income', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 114, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (62, 1, NULL, 5, '5000', 'Cost of Goods Sold', NULL, 1, 1, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 120, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(63, 1, NULL, 5, '5010', 'Opening Stock', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 121, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
+(63, 1, NULL, 5, '5010', 'Cost of Material Purchases', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 121, '2026-06-10 06:13:49', '2026-08-18 09:05:00'),
 (64, 1, NULL, 5, '5020', 'Purchases', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 122, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (65, 1, NULL, 5, '5030', 'Purchase Returns', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'credit', NULL, 1, 123, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (66, 1, NULL, 5, '5040', 'Freight & Carriage Inward', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 124, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
@@ -421,7 +452,12 @@ INSERT INTO `chart_of_accounts` (`id`, `company_id`, `parent_id`, `account_type_
 (93, 1, NULL, 6, '6850', 'Depreciation - Vehicles', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 205, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (94, 1, NULL, 6, '6910', 'Income Tax Expense', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 211, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
 (95, 1, NULL, 6, '6991', 'Insurance', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 221, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
-(96, 1, NULL, 6, '6995', 'Miscellaneous Expenses', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 225, '2026-06-10 06:13:49', '2026-06-10 06:13:49');
+(96, 1, NULL, 6, '6995', 'Miscellaneous Expenses', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 225, '2026-06-10 06:13:49', '2026-06-10 06:13:49'),
+(99, 1, NULL, 7, '1025', 'Standard Chartered USD A/C', NULL, 1, 0, 1, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 0, '2026-08-18 09:05:00', '2026-08-18 09:05:00'),
+(111, 1, NULL, 6, '6010', 'Employee Salary & Allowances', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 0, '2026-08-18 09:05:00', '2026-08-18 09:05:00'),
+(112, 1, NULL, 6, '6020', 'Office Rent Expense', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 0, '2026-08-18 09:05:00', '2026-08-18 09:05:00'),
+(113, 1, NULL, 6, '6030', 'Electricity & Internet Utilities', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 0, '2026-08-18 09:05:00', '2026-08-18 09:05:00'),
+(114, 1, NULL, 6, '6040', 'Depreciation Expense', NULL, 1, 0, 0, 0, NULL, NULL, 0.0000, 'debit', NULL, 1, 0, '2026-08-18 09:05:00', '2026-08-18 09:05:00');
 
 -- --------------------------------------------------------
 
@@ -447,6 +483,16 @@ CREATE TABLE `cheques` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `cheques`
+--
+
+INSERT INTO `cheques` (`id`, `company_id`, `cheque_type`, `cheque_no`, `cheque_date`, `bank_name`, `amount`, `party_id`, `bank_account_id`, `journal_entry_id`, `status`, `clearing_date`, `cleared_by`, `notes`, `created_at`) VALUES
+(1, 1, 'received', 'CHQ-001', '2024-06-15', 'DBBL', 25000.0000, 5, NULL, NULL, 'cleared', NULL, NULL, NULL, '2026-06-10 08:49:45'),
+(2, 1, 'received', 'CHQ-002', '2024-06-20', 'SCB', 15000.0000, 6, NULL, NULL, 'pending', NULL, NULL, NULL, '2026-06-10 08:49:45'),
+(3, 1, 'issued', 'CHQ-003', '2024-06-10', 'EBL', 10000.0000, 1, NULL, NULL, 'cleared', NULL, NULL, NULL, '2026-06-10 08:49:45'),
+(4, 1, 'issued', 'CHQ-004', '2024-07-05', 'DBBL', 20000.0000, 2, NULL, NULL, 'post_dated', NULL, NULL, NULL, '2026-06-10 08:49:45');
+
 -- --------------------------------------------------------
 
 --
@@ -466,15 +512,22 @@ CREATE TABLE `companies` (
   `fiscal_year_end` date DEFAULT NULL,
   `date_format` varchar(20) DEFAULT 'Y-m-d',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `gst_number` varchar(20) DEFAULT NULL,
+  `gst_trade_name` varchar(200) DEFAULT NULL,
+  `gst_state_code` varchar(5) DEFAULT NULL,
+  `gst_state_name` varchar(100) DEFAULT NULL,
+  `gst_business_type` varchar(50) DEFAULT 'regular',
+  `enable_einvoice` tinyint(1) DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `companies`
 --
 
-INSERT INTO `companies` (`id`, `name`, `legal_name`, `address`, `phone`, `email`, `logo`, `currency_id`, `fiscal_year_start`, `fiscal_year_end`, `date_format`, `created_at`, `updated_at`) VALUES
-(1, 'Demo Company Ltd.', 'Demo Company Limited', 'Dhaka, Bangladesh', '+880-2-12345678', 'admin@example.com', NULL, NULL, NULL, NULL, 'Y-m-d', '2026-06-10 05:58:07', '2026-06-10 05:58:07');
+INSERT INTO `companies` (`id`, `name`, `legal_name`, `address`, `phone`, `email`, `logo`, `currency_id`, `fiscal_year_start`, `fiscal_year_end`, `date_format`, `created_at`, `updated_at`, `gst_number`, `gst_trade_name`, `gst_state_code`, `gst_state_name`, `gst_business_type`, `enable_einvoice`) VALUES
+(1, 'Apex Technologies Ltd.', 'Daffodil Plaza Accounts', '                            Dhaka, Bangladesh                        ', '+880-2-12345678', 'admin@example.com', 'logo_1_1781083525.png', 1, '2026-01-01', '2026-12-31', 'Y-m-d', '2026-06-10 05:58:07', '2026-08-18 09:04:59', NULL, NULL, NULL, NULL, 'regular', 0),
+(2, 'Apex Global Logistics', 'Apex Global Logistics Ltd.', '45 Agrabad C/A, Chittagong, Bangladesh', '+880-31-654321', 'contact@apexlogistics.com', NULL, NULL, NULL, NULL, 'Y-m-d', '2026-08-18 09:04:59', '2026-08-18 09:04:59', NULL, NULL, NULL, NULL, 'regular', 0);
 
 -- --------------------------------------------------------
 
@@ -568,7 +621,83 @@ CREATE TABLE `currencies` (
 --
 
 INSERT INTO `currencies` (`id`, `company_id`, `code`, `name`, `symbol`, `symbol_position`, `decimal_places`, `thousands_sep`, `decimal_sep`, `is_base`, `is_active`, `created_at`) VALUES
-(1, 1, 'BDT', 'Bangladeshi Taka', '৳', 'before', 2, ',', '.', 1, 1, '2026-06-10 06:20:49');
+(1, 1, 'BDT', 'Bangladeshi Taka', '৳', 'before', 2, ',', '.', 1, 1, '2026-06-10 06:20:49'),
+(2, 1, 'USD', 'US Dollar', '$', 'before', 2, ',', '.', 0, 1, '2026-08-18 09:05:00'),
+(3, 1, 'EUR', 'Euro', '€', 'before', 2, ',', '.', 0, 1, '2026-08-18 09:05:00'),
+(4, 1, 'INR', 'Indian Rupee', '₹', 'before', 2, ',', '.', 0, 1, '2026-08-18 09:05:00');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `debit_notes`
+--
+
+CREATE TABLE `debit_notes` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `branch_id` int(10) UNSIGNED DEFAULT NULL,
+  `supplier_id` int(10) UNSIGNED NOT NULL,
+  `purchase_invoice_id` int(10) UNSIGNED DEFAULT NULL,
+  `fiscal_year_id` int(10) UNSIGNED NOT NULL,
+  `debit_note_number` varchar(30) NOT NULL,
+  `debit_note_date` date NOT NULL,
+  `original_invoice_no` varchar(50) DEFAULT NULL,
+  `original_invoice_date` date DEFAULT NULL,
+  `reason` enum('damaged_goods','shortage','price_dispute','return','other') DEFAULT 'other',
+  `reason_description` text DEFAULT NULL,
+  `subtotal` decimal(20,4) DEFAULT 0.0000,
+  `discount_amount` decimal(20,4) DEFAULT 0.0000,
+  `taxable_amount` decimal(20,4) DEFAULT 0.0000,
+  `cgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `sgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `igst_amount` decimal(20,4) DEFAULT 0.0000,
+  `cess_amount` decimal(20,4) DEFAULT 0.0000,
+  `grand_total` decimal(20,4) DEFAULT 0.0000,
+  `status` enum('draft','approved','issued','cancelled') DEFAULT 'draft',
+  `journal_entry_id` int(10) UNSIGNED DEFAULT NULL,
+  `created_by` int(10) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `debit_notes`
+--
+
+INSERT INTO `debit_notes` (`id`, `company_id`, `branch_id`, `supplier_id`, `purchase_invoice_id`, `fiscal_year_id`, `debit_note_number`, `debit_note_date`, `original_invoice_no`, `original_invoice_date`, `reason`, `reason_description`, `subtotal`, `discount_amount`, `taxable_amount`, `cgst_amount`, `sgst_amount`, `igst_amount`, `cess_amount`, `grand_total`, `status`, `journal_entry_id`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 1, NULL, 1, NULL, 1, 'DN-20241001-001', '2024-10-01', 'PI-2024001', NULL, 'damaged_goods', '5 items received in damaged condition', 5000.0000, 0.0000, 5000.0000, 0.0000, 0.0000, 0.0000, 0.0000, 5000.0000, 'draft', NULL, 1, '2026-06-10 08:41:26', '2026-06-10 08:41:26');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `debit_note_items`
+--
+
+CREATE TABLE `debit_note_items` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `debit_note_id` int(10) UNSIGNED NOT NULL,
+  `purchase_invoice_item_id` int(10) UNSIGNED DEFAULT NULL,
+  `item_id` int(10) UNSIGNED NOT NULL,
+  `description` varchar(500) DEFAULT NULL,
+  `hsn_code` varchar(20) DEFAULT NULL,
+  `unit_id` int(10) UNSIGNED DEFAULT NULL,
+  `quantity` decimal(20,4) DEFAULT 1.0000,
+  `rate` decimal(20,4) DEFAULT 0.0000,
+  `discount_pct` decimal(5,2) DEFAULT 0.00,
+  `discount_amount` decimal(20,4) DEFAULT 0.0000,
+  `taxable_amount` decimal(20,4) DEFAULT 0.0000,
+  `tax_category_id` int(10) UNSIGNED DEFAULT NULL,
+  `cgst_rate` decimal(5,2) DEFAULT 0.00,
+  `sgst_rate` decimal(5,2) DEFAULT 0.00,
+  `igst_rate` decimal(5,2) DEFAULT 0.00,
+  `cess_rate` decimal(5,2) DEFAULT 0.00,
+  `cgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `sgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `igst_amount` decimal(20,4) DEFAULT 0.0000,
+  `cess_amount` decimal(20,4) DEFAULT 0.0000,
+  `total_amount` decimal(20,4) DEFAULT 0.0000,
+  `line_order` smallint(5) UNSIGNED DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -579,8 +708,26 @@ INSERT INTO `currencies` (`id`, `company_id`, `code`, `name`, `symbol`, `symbol_
 CREATE TABLE `departments` (
   `id` int(10) UNSIGNED NOT NULL,
   `company_id` int(10) UNSIGNED NOT NULL,
-  `name` varchar(120) NOT NULL
+  `name` varchar(120) NOT NULL,
+  `description` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `departments`
+--
+
+INSERT INTO `departments` (`id`, `company_id`, `name`, `description`) VALUES
+(1, 1, 'Engineering & IT', NULL),
+(2, 1, 'Engineering & IT', NULL),
+(3, 1, 'Software Engineering', 'Software & Solution Development'),
+(4, 1, 'Finance & Accounting', 'Accounts, Audit & Statutory Tax Compliance'),
+(5, 1, 'Human Resources', 'Talent Acquisition & People Ops'),
+(6, 1, 'Software Engineering', 'Software & Solution Development'),
+(7, 1, 'Finance & Accounting', 'Accounts, Audit & Statutory Tax Compliance'),
+(8, 1, 'Human Resources', 'Talent Acquisition & People Ops'),
+(9, 1, 'Software Engineering', 'Software & Solution Development'),
+(10, 1, 'Finance & Accounting', 'Accounts, Audit & Statutory Tax Compliance'),
+(11, 1, 'Human Resources', 'Talent Acquisition & People Ops');
 
 -- --------------------------------------------------------
 
@@ -591,8 +738,27 @@ CREATE TABLE `departments` (
 CREATE TABLE `designations` (
   `id` int(10) UNSIGNED NOT NULL,
   `company_id` int(10) UNSIGNED NOT NULL,
-  `name` varchar(120) NOT NULL
+  `department_id` int(10) UNSIGNED DEFAULT NULL,
+  `name` varchar(120) NOT NULL,
+  `grade` varchar(50) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `designations`
+--
+
+INSERT INTO `designations` (`id`, `company_id`, `department_id`, `name`, `grade`) VALUES
+(1, 1, NULL, 'Senior Accountant', NULL),
+(2, 1, NULL, 'Senior Accountant', NULL),
+(3, 1, NULL, 'Senior Software Engineer', NULL),
+(4, 1, NULL, 'Chief Accountant', NULL),
+(5, 1, NULL, 'HR Manager', NULL),
+(6, 1, NULL, 'Senior Software Engineer', NULL),
+(7, 1, NULL, 'Chief Accountant', NULL),
+(8, 1, NULL, 'HR Manager', NULL),
+(9, 1, NULL, 'Senior Software Engineer', NULL),
+(10, 1, NULL, 'Chief Accountant', NULL),
+(11, 1, NULL, 'HR Manager', NULL);
 
 -- --------------------------------------------------------
 
@@ -632,6 +798,18 @@ CREATE TABLE `employees` (
   `is_active` tinyint(1) DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `employees`
+--
+
+INSERT INTO `employees` (`id`, `company_id`, `branch_id`, `department_id`, `designation_id`, `employee_code`, `name`, `father_name`, `dob`, `gender`, `marital_status`, `email`, `phone`, `address`, `join_date`, `leave_date`, `employment_type`, `pan`, `aadhaar`, `pf_number`, `esi_number`, `uan`, `bank_name`, `bank_account_no`, `bank_ifsc`, `salary_structure_id`, `cost_centre_id`, `account_id`, `is_active`, `created_at`) VALUES
+(1, 1, NULL, NULL, NULL, 'EMP0001', 'John Doe', 'Richard Doe', '1990-05-15', 'male', 'married', 'john.doe@company.com', '9876543210', '123 Main Street', '2023-01-01', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 08:35:48'),
+(2, 1, NULL, 1, 1, 'EMP3406', 'Sarah Connor', 'James Connor', '1992-08-20', 'female', 'single', 'sarah.emp3406@example.com', '9988770000', '456 Innovation Park', '2026-08-18', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 08:40:03'),
+(3, 1, NULL, 2, 2, 'EMP4309', 'Sarah Connor', 'James Connor', '1992-08-20', 'female', 'single', 'sarah.emp4309@example.com', '9988770000', '456 Innovation Park', '2026-08-18', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 08:40:18'),
+(4, 1, NULL, NULL, NULL, 'EMP001', 'Rahim Ahmed', NULL, NULL, NULL, NULL, 'rahim@apextech.com', '+880-1710-100200', NULL, '2023-01-15', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 09:05:38'),
+(5, 1, NULL, NULL, NULL, 'EMP002', 'Fatema Begum', NULL, NULL, NULL, NULL, 'fatema@apextech.com', '+880-1810-200300', NULL, '2023-06-01', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 09:05:38'),
+(6, 1, NULL, NULL, NULL, 'EMP003', 'Tanvir Hossain', NULL, NULL, NULL, NULL, 'tanvir@apextech.com', '+880-1910-300400', NULL, '2024-02-01', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 09:05:38');
 
 -- --------------------------------------------------------
 
@@ -691,6 +869,40 @@ CREATE TABLE `exchange_rates` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `e_invoices`
+--
+
+CREATE TABLE `e_invoices` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `invoice_id` int(10) UNSIGNED NOT NULL,
+  `invoice_type` enum('sales','purchase') DEFAULT 'sales',
+  `invoice_no` varchar(50) NOT NULL,
+  `invoice_date` date NOT NULL,
+  `irn` varchar(64) DEFAULT NULL,
+  `ack_no` varchar(50) DEFAULT NULL,
+  `ack_date` datetime DEFAULT NULL,
+  `seller_gstin` varchar(20) DEFAULT NULL,
+  `buyer_gstin` varchar(20) DEFAULT NULL,
+  `total_taxable` decimal(20,4) DEFAULT 0.0000,
+  `total_cgst` decimal(20,4) DEFAULT 0.0000,
+  `total_sgst` decimal(20,4) DEFAULT 0.0000,
+  `total_igst` decimal(20,4) DEFAULT 0.0000,
+  `total_value` decimal(20,4) DEFAULT 0.0000,
+  `status` enum('pending','generated','cancelled','invalid') DEFAULT 'pending',
+  `cancel_reason` varchar(100) DEFAULT NULL,
+  `cancel_remarks` varchar(300) DEFAULT NULL,
+  `cancel_date` datetime DEFAULT NULL,
+  `json_request` longtext DEFAULT NULL,
+  `json_response` longtext DEFAULT NULL,
+  `created_by` int(10) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `fiscal_years`
 --
 
@@ -742,6 +954,197 @@ CREATE TABLE `fixed_assets` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `fixed_assets`
+--
+
+INSERT INTO `fixed_assets` (`id`, `company_id`, `branch_id`, `category_id`, `asset_code`, `name`, `description`, `purchase_date`, `purchase_cost`, `salvage_value`, `useful_life_years`, `depreciation_method`, `current_value`, `accumulated_dep`, `last_dep_date`, `disposal_date`, `disposal_value`, `status`, `notes`, `created_at`) VALUES
+(1, 1, 1, 1, 'AST-OFF-001', 'Head Office Air Conditioning Units', NULL, '2024-04-10', 120000.0000, 10000.0000, 5.00, 'straight_line', 110000.0000, 0.0000, NULL, NULL, NULL, 'active', NULL, '2026-08-18 09:06:09'),
+(2, 1, 1, 1, 'AST-IT-002', 'High-Performance Dell PowerEdge Server', NULL, '2024-08-15', 280000.0000, 20000.0000, 4.00, 'declining_balance', 250000.0000, 0.0000, NULL, NULL, NULL, 'active', NULL, '2026-08-18 09:06:09');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `forex_transactions`
+--
+
+CREATE TABLE `forex_transactions` (
+  `id` int(11) NOT NULL,
+  `company_id` int(11) NOT NULL,
+  `voucher_type` varchar(30) NOT NULL,
+  `voucher_id` int(11) NOT NULL,
+  `currency_code` varchar(10) NOT NULL,
+  `exchange_rate` decimal(10,4) NOT NULL,
+  `foreign_amount` decimal(15,2) NOT NULL,
+  `base_amount` decimal(15,2) NOT NULL,
+  `gain_loss_amount` decimal(15,2) DEFAULT 0.00,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `goods_receipts`
+--
+
+CREATE TABLE `goods_receipts` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `branch_id` int(10) UNSIGNED DEFAULT NULL,
+  `supplier_id` int(10) UNSIGNED NOT NULL,
+  `po_id` int(10) UNSIGNED DEFAULT NULL,
+  `warehouse_id` int(10) UNSIGNED DEFAULT NULL,
+  `fiscal_year_id` int(10) UNSIGNED NOT NULL,
+  `grn_number` varchar(30) NOT NULL,
+  `grn_date` date NOT NULL,
+  `supplier_dc_no` varchar(50) DEFAULT NULL,
+  `supplier_dc_date` date DEFAULT NULL,
+  `vehicle_no` varchar(30) DEFAULT NULL,
+  `lr_no` varchar(50) DEFAULT NULL,
+  `subtotal` decimal(20,4) DEFAULT 0.0000,
+  `taxable_amount` decimal(20,4) DEFAULT 0.0000,
+  `cgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `sgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `igst_amount` decimal(20,4) DEFAULT 0.0000,
+  `grand_total` decimal(20,4) DEFAULT 0.0000,
+  `status` enum('draft','received','quality_check','accepted','partial_accepted','rejected','billed') DEFAULT 'draft',
+  `narration` text DEFAULT NULL,
+  `created_by` int(10) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `goods_receipts`
+--
+
+INSERT INTO `goods_receipts` (`id`, `company_id`, `branch_id`, `supplier_id`, `po_id`, `warehouse_id`, `fiscal_year_id`, `grn_number`, `grn_date`, `supplier_dc_no`, `supplier_dc_date`, `vehicle_no`, `lr_no`, `subtotal`, `taxable_amount`, `cgst_amount`, `sgst_amount`, `igst_amount`, `grand_total`, `status`, `narration`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, 1, 1, 1, 1, 'GRN-20240720-001', '2024-07-20', 'DC-001', '2024-07-19', 'WB01AB1234', 'LR-001', 25700.0000, 25700.0000, 0.0000, 0.0000, 0.0000, 25700.0000, 'received', 'Goods received in perfect condition', 1, '2024-07-20 04:30:00', '2026-06-10 08:31:47'),
+(2, 1, 1, 1, 1, 1, 1, 'GRN-20240720-001', '2024-07-20', 'DC-001', '2024-07-19', 'WB01AB1234', 'LR-001', 25700.0000, 25700.0000, 0.0000, 0.0000, 0.0000, 25700.0000, 'received', 'Goods received in perfect condition', 1, '2024-07-20 04:30:00', '2026-06-10 08:33:38');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `goods_receipt_items`
+--
+
+CREATE TABLE `goods_receipt_items` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `grn_id` int(10) UNSIGNED NOT NULL,
+  `po_item_id` int(10) UNSIGNED DEFAULT NULL,
+  `item_id` int(10) UNSIGNED NOT NULL,
+  `description` varchar(500) DEFAULT NULL,
+  `hsn_code` varchar(20) DEFAULT NULL,
+  `unit_id` int(10) UNSIGNED DEFAULT NULL,
+  `qty_received` decimal(20,4) DEFAULT 0.0000,
+  `qty_accepted` decimal(20,4) DEFAULT 0.0000,
+  `qty_rejected` decimal(20,4) DEFAULT 0.0000,
+  `reject_reason` varchar(200) DEFAULT NULL,
+  `rate` decimal(20,4) DEFAULT 0.0000,
+  `taxable_amount` decimal(20,4) DEFAULT 0.0000,
+  `tax_category_id` int(10) UNSIGNED DEFAULT NULL,
+  `cgst_rate` decimal(5,2) DEFAULT 0.00,
+  `sgst_rate` decimal(5,2) DEFAULT 0.00,
+  `igst_rate` decimal(5,2) DEFAULT 0.00,
+  `cgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `sgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `igst_amount` decimal(20,4) DEFAULT 0.0000,
+  `total_amount` decimal(20,4) DEFAULT 0.0000,
+  `batch_no` varchar(100) DEFAULT NULL,
+  `expiry_date` date DEFAULT NULL,
+  `warehouse_id` int(10) UNSIGNED DEFAULT NULL,
+  `line_order` smallint(5) UNSIGNED DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `group_companies`
+--
+
+CREATE TABLE `group_companies` (
+  `id` int(11) NOT NULL,
+  `group_name` varchar(150) NOT NULL,
+  `parent_company_id` int(11) NOT NULL,
+  `child_company_id` int(11) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `group_companies`
+--
+
+INSERT INTO `group_companies` (`id`, `group_name`, `parent_company_id`, `child_company_id`, `created_at`) VALUES
+(1, 'Apex Group Holdings', 1, 2, '2026-08-18 09:05:38'),
+(2, 'Apex Group Holdings', 1, 2, '2026-08-18 09:05:53'),
+(3, 'Apex Group Holdings', 1, 2, '2026-08-18 09:06:08');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `gstr3b_returns`
+--
+
+CREATE TABLE `gstr3b_returns` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `month_year` date NOT NULL,
+  `filing_status` enum('draft','prepared','filed','revised') DEFAULT 'draft',
+  `arn` varchar(50) DEFAULT NULL,
+  `filed_date` datetime DEFAULT NULL,
+  `outward_taxable_value` decimal(20,4) DEFAULT 0.0000,
+  `outward_cgst` decimal(20,4) DEFAULT 0.0000,
+  `outward_sgst` decimal(20,4) DEFAULT 0.0000,
+  `outward_igst` decimal(20,4) DEFAULT 0.0000,
+  `outward_cess` decimal(20,4) DEFAULT 0.0000,
+  `inward_taxable_value` decimal(20,4) DEFAULT 0.0000,
+  `inward_cgst` decimal(20,4) DEFAULT 0.0000,
+  `inward_sgst` decimal(20,4) DEFAULT 0.0000,
+  `inward_igst` decimal(20,4) DEFAULT 0.0000,
+  `itc_eligible` decimal(20,4) DEFAULT 0.0000,
+  `itc_ineligible` decimal(20,4) DEFAULT 0.0000,
+  `itc_reversed` decimal(20,4) DEFAULT 0.0000,
+  `tax_payable_cgst` decimal(20,4) DEFAULT 0.0000,
+  `tax_payable_sgst` decimal(20,4) DEFAULT 0.0000,
+  `tax_payable_igst` decimal(20,4) DEFAULT 0.0000,
+  `tax_payable_cess` decimal(20,4) DEFAULT 0.0000,
+  `json_data` longtext DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `gst_rates`
+--
+
+CREATE TABLE `gst_rates` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `hsn_code` varchar(20) NOT NULL,
+  `description` varchar(500) DEFAULT NULL,
+  `rate_cgst` decimal(5,2) DEFAULT 0.00,
+  `rate_sgst` decimal(5,2) DEFAULT 0.00,
+  `rate_igst` decimal(5,2) DEFAULT 0.00,
+  `rate_cess` decimal(5,2) DEFAULT 0.00,
+  `effective_from` date NOT NULL,
+  `effective_to` date DEFAULT NULL,
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `gst_rates`
+--
+
+INSERT INTO `gst_rates` (`id`, `company_id`, `hsn_code`, `description`, `rate_cgst`, `rate_sgst`, `rate_igst`, `rate_cess`, `effective_from`, `effective_to`, `is_active`, `created_at`) VALUES
+(1, 1, '84713010', 'Laptops and Computers', 9.00, 9.00, 18.00, 0.00, '2024-04-01', NULL, 1, '2026-06-10 08:57:35'),
+(2, 1, '85171300', 'Mobile Phones', 9.00, 9.00, 18.00, 0.00, '2024-04-01', NULL, 1, '2026-06-10 08:57:35'),
+(3, 1, '85285200', 'Monitors', 14.00, 14.00, 28.00, 0.00, '2024-04-01', NULL, 1, '2026-06-10 08:57:35'),
+(4, 1, '84716050', 'Keyboards', 9.00, 9.00, 18.00, 0.00, '2024-04-01', NULL, 1, '2026-06-10 08:57:35'),
+(5, 1, '84716060', 'Mice', 9.00, 9.00, 18.00, 0.00, '2024-04-01', NULL, 1, '2026-06-10 08:57:35');
+
 -- --------------------------------------------------------
 
 --
@@ -760,6 +1163,35 @@ CREATE TABLE `gst_returns` (
   `json_data` longtext DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `gst_settings`
+--
+
+CREATE TABLE `gst_settings` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `gstin` varchar(20) DEFAULT NULL,
+  `trade_name` varchar(200) DEFAULT NULL,
+  `state_code` varchar(5) DEFAULT NULL,
+  `state_name` varchar(100) DEFAULT NULL,
+  `business_type` varchar(50) DEFAULT 'regular',
+  `api_sandbox` tinyint(1) DEFAULT 1,
+  `api_key` varchar(255) DEFAULT NULL,
+  `api_secret` varchar(255) DEFAULT NULL,
+  `enable_einvoice` tinyint(1) DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `gst_settings`
+--
+
+INSERT INTO `gst_settings` (`id`, `company_id`, `gstin`, `trade_name`, `state_code`, `state_name`, `business_type`, `api_sandbox`, `api_key`, `api_secret`, `enable_einvoice`, `created_at`, `updated_at`) VALUES
+(1, 1, NULL, NULL, NULL, NULL, 'regular', 1, NULL, NULL, 1, '2026-06-10 09:20:23', '2026-06-10 09:20:23');
 
 -- --------------------------------------------------------
 
@@ -1003,6 +1435,17 @@ CREATE TABLE `items` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `items`
+--
+
+INSERT INTO `items` (`id`, `company_id`, `category_id`, `code`, `name`, `description`, `item_type`, `hsn_id`, `tax_cat_id`, `unit_id`, `purchase_unit_id`, `sales_price`, `purchase_price`, `mrp`, `min_stock`, `reorder_qty`, `opening_stock`, `opening_value`, `valuation_method`, `is_batch_tracked`, `is_serial_tracked`, `barcode`, `image`, `sales_account_id`, `purchase_account_id`, `stock_account_id`, `is_active`, `created_at`) VALUES
+(6, 1, NULL, 'ITM-001', 'LED Monitor 24\"', NULL, 'goods', NULL, NULL, 1, NULL, 9500.0000, 8500.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 'average', 0, 0, NULL, NULL, NULL, NULL, NULL, 1, '2026-06-10 08:15:02'),
+(7, 1, NULL, 'ITM-002', 'Wireless Keyboard', NULL, 'goods', NULL, NULL, 1, NULL, 1500.0000, 1200.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 'average', 0, 0, NULL, NULL, NULL, NULL, NULL, 1, '2026-06-10 08:15:02'),
+(8, 1, NULL, 'ITM-003', 'Gaming Mouse', NULL, 'goods', NULL, NULL, 1, NULL, 1200.0000, 800.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 'average', 0, 0, NULL, NULL, NULL, NULL, NULL, 1, '2026-06-10 08:15:02'),
+(9, 1, NULL, 'ITM-004', 'USB Cable 2m', NULL, 'goods', NULL, NULL, 1, NULL, 250.0000, 150.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 'average', 0, 0, NULL, NULL, NULL, NULL, NULL, 1, '2026-06-10 08:15:02'),
+(10, 1, NULL, 'ITM-005', 'External Hard Drive 1TB', NULL, 'goods', NULL, NULL, 1, NULL, 5500.0000, 4500.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 'average', 0, 0, NULL, NULL, NULL, NULL, NULL, 1, '2026-06-10 08:15:02');
+
 -- --------------------------------------------------------
 
 --
@@ -1051,6 +1494,7 @@ CREATE TABLE `journal_entries` (
   `entry_date` date NOT NULL,
   `reference` varchar(100) DEFAULT NULL,
   `narration` text DEFAULT NULL,
+  `party_id` int(10) UNSIGNED DEFAULT NULL,
   `currency_id` int(10) UNSIGNED DEFAULT NULL,
   `exchange_rate` decimal(20,8) DEFAULT 1.00000000,
   `total_debit` decimal(20,4) DEFAULT 0.0000,
@@ -1071,22 +1515,27 @@ CREATE TABLE `journal_entries` (
 -- Dumping data for table `journal_entries`
 --
 
-INSERT INTO `journal_entries` (`id`, `company_id`, `branch_id`, `fiscal_year_id`, `voucher_no`, `voucher_type`, `entry_date`, `reference`, `narration`, `currency_id`, `exchange_rate`, `total_debit`, `total_credit`, `status`, `reversed_by`, `created_by`, `posted_by`, `posted_at`, `created_at`, `updated_at`, `is_post_dated`, `effective_date`, `scenario_id`) VALUES
-(1, 1, 1, 1, 'OP-00001', 'OR', '2024-07-01', NULL, 'Opening Balance Entry', NULL, 1.00000000, 500000.0000, 500000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:21:13', '2026-06-10 06:21:13', '2026-06-10 06:21:13', 0, NULL, NULL),
-(3, 1, 1, 1, 'BPV-00001', 'BPV', '2024-07-15', NULL, 'Purchase from Tech Wholesale', NULL, 1.00000000, 75000.0000, 75000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
-(4, 1, 1, 1, 'BPV-00002', 'BPV', '2024-08-10', NULL, 'Purchase from Office Mart', NULL, 1.00000000, 25000.0000, 25000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
-(5, 1, 1, 1, 'RV-00001', 'RV', '2024-07-20', NULL, 'Credit Sale to Retail Mart', NULL, 1.00000000, 60000.0000, 60000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
-(6, 1, 1, 1, 'RV-00002', 'RV', '2024-08-15', NULL, 'Credit Sale to Super Store', NULL, 1.00000000, 45000.0000, 45000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
-(7, 1, 1, 1, 'PV-00001', 'PV', '2024-08-20', NULL, 'Payment to Tech Wholesale', NULL, 1.00000000, 40000.0000, 40000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
-(8, 1, 1, 1, 'PV-00002', 'PV', '2024-08-01', NULL, 'Monthly Rent Payment', NULL, 1.00000000, 30000.0000, 30000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
-(9, 1, 1, 1, 'PV-00003', 'PV', '2024-08-28', NULL, 'Monthly Salary Payment', NULL, 1.00000000, 45000.0000, 45000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
-(10, 1, 1, 1, 'PV-00004', 'PV', '2024-08-30', NULL, 'Utilities Bill Payment', NULL, 1.00000000, 8000.0000, 8000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
-(11, 1, 1, 1, 'PV-00005', 'PV', '2024-08-15', NULL, 'Office Supplies Purchase', NULL, 1.00000000, 5000.0000, 5000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
-(12, 1, 1, 1, 'JV-00001', 'JV', '2024-08-31', NULL, 'Monthly Depreciation on Equipment', NULL, 1.00000000, 833.0000, 833.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:42', '2026-06-10 06:24:42', '2026-06-10 06:24:42', 0, NULL, NULL),
-(13, 1, 1, 1, 'JV-00002', 'JV', '2024-08-31', NULL, 'Monthly Interest on Loan', NULL, 1.00000000, 1000.0000, 1000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:42', '2026-06-10 06:24:42', '2026-06-10 06:24:42', 0, NULL, NULL),
-(15, 1, 1, 1, 'OP-00099', 'OR', '2024-07-01', NULL, 'Opening Balance Entry', NULL, 1.00000000, 300000.0000, 300000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:26:37', '2026-06-10 06:26:37', '2026-06-10 06:26:37', 0, NULL, NULL),
-(16, 1, 1, 1, 'BPV-00099', 'BPV', '2024-07-15', NULL, 'Purchase from Tech Wholesale', NULL, 1.00000000, 75000.0000, 75000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:29:38', '2026-06-10 06:29:38', '2026-06-10 06:29:38', 0, NULL, NULL),
-(18, 1, 1, 1, 'JV-00099', 'JV', '2024-08-31', NULL, 'Monthly Interest on Loan', NULL, 1.00000000, 1000.0000, 1000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:35:41', '2026-06-10 06:35:41', '2026-06-10 06:35:41', 0, NULL, NULL);
+INSERT INTO `journal_entries` (`id`, `company_id`, `branch_id`, `fiscal_year_id`, `voucher_no`, `voucher_type`, `entry_date`, `reference`, `narration`, `party_id`, `currency_id`, `exchange_rate`, `total_debit`, `total_credit`, `status`, `reversed_by`, `created_by`, `posted_by`, `posted_at`, `created_at`, `updated_at`, `is_post_dated`, `effective_date`, `scenario_id`) VALUES
+(1, 1, 1, 1, 'OP-00001', 'OR', '2024-07-01', NULL, 'Opening Balance Entry', NULL, NULL, 1.00000000, 500000.0000, 500000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:21:13', '2026-06-10 06:21:13', '2026-06-10 06:21:13', 0, NULL, NULL),
+(3, 1, 1, 1, 'BPV-00001', 'BPV', '2024-07-15', NULL, 'Purchase from Tech Wholesale', NULL, NULL, 1.00000000, 75000.0000, 75000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
+(4, 1, 1, 1, 'BPV-00002', 'BPV', '2024-08-10', NULL, 'Purchase from Office Mart', NULL, NULL, 1.00000000, 25000.0000, 25000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
+(5, 1, 1, 1, 'RV-00001', 'RV', '2024-07-20', NULL, 'Credit Sale to Retail Mart', NULL, NULL, 1.00000000, 60000.0000, 60000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
+(6, 1, 1, 1, 'RV-00002', 'RV', '2024-08-15', NULL, 'Credit Sale to Super Store', NULL, NULL, 1.00000000, 45000.0000, 45000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
+(7, 1, 1, 1, 'PV-00001', 'PV', '2024-08-20', NULL, 'Payment to Tech Wholesale', NULL, NULL, 1.00000000, 40000.0000, 40000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
+(8, 1, 1, 1, 'PV-00002', 'PV', '2024-08-01', NULL, 'Monthly Rent Payment', NULL, NULL, 1.00000000, 30000.0000, 30000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
+(9, 1, 1, 1, 'PV-00003', 'PV', '2024-08-28', NULL, 'Monthly Salary Payment', NULL, NULL, 1.00000000, 45000.0000, 45000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
+(10, 1, 1, 1, 'PV-00004', 'PV', '2024-08-30', NULL, 'Utilities Bill Payment', NULL, NULL, 1.00000000, 8000.0000, 8000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
+(11, 1, 1, 1, 'PV-00005', 'PV', '2024-08-15', NULL, 'Office Supplies Purchase', NULL, NULL, 1.00000000, 5000.0000, 5000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:41', '2026-06-10 06:24:41', '2026-06-10 06:24:41', 0, NULL, NULL),
+(12, 1, 1, 1, 'JV-00001', 'JV', '2024-08-31', NULL, 'Monthly Depreciation on Equipment', NULL, NULL, 1.00000000, 833.0000, 833.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:42', '2026-06-10 06:24:42', '2026-06-10 06:24:42', 0, NULL, NULL),
+(13, 1, 1, 1, 'JV-00002', 'JV', '2024-08-31', NULL, 'Monthly Interest on Loan', NULL, NULL, 1.00000000, 1000.0000, 1000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:24:42', '2026-06-10 06:24:42', '2026-06-10 06:24:42', 0, NULL, NULL),
+(15, 1, 1, 1, 'OP-00099', 'OR', '2024-07-01', NULL, 'Opening Balance Entry', NULL, NULL, 1.00000000, 300000.0000, 300000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:26:37', '2026-06-10 06:26:37', '2026-06-10 06:26:37', 0, NULL, NULL),
+(16, 1, 1, 1, 'BPV-00099', 'BPV', '2024-07-15', NULL, 'Purchase from Tech Wholesale', NULL, NULL, 1.00000000, 75000.0000, 75000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:29:38', '2026-06-10 06:29:38', '2026-06-10 06:29:38', 0, NULL, NULL),
+(18, 1, 1, 1, 'JV-00099', 'JV', '2024-08-31', NULL, 'Monthly Interest on Loan', NULL, NULL, 1.00000000, 1000.0000, 1000.0000, 'posted', NULL, 1, 1, '2026-06-10 06:35:41', '2026-06-10 06:35:41', '2026-06-10 06:35:41', 0, NULL, NULL),
+(19, 1, 1, 1, 'SALE-001', 'RV', '2024-08-15', NULL, 'Sales Revenue for August', NULL, NULL, 1.00000000, 100000.0000, 100000.0000, 'posted', NULL, 1, 1, '2026-06-10 09:42:55', '2026-06-10 09:42:55', '2026-06-10 09:42:55', 0, NULL, NULL),
+(20, 1, 1, 1, 'PUR-001', 'BPV', '2024-08-10', NULL, 'Purchase of Goods', NULL, NULL, 1.00000000, 60000.0000, 60000.0000, 'posted', NULL, 1, 1, '2026-06-10 09:42:55', '2026-06-10 09:42:55', '2026-06-10 09:42:55', 0, NULL, NULL),
+(21, 1, 1, 1, 'SAL-001', 'PV', '2024-08-31', NULL, 'Monthly Salary', NULL, NULL, 1.00000000, 20000.0000, 20000.0000, 'posted', NULL, 1, 1, '2026-06-10 09:42:55', '2026-06-10 09:42:55', '2026-06-10 09:42:55', 0, NULL, NULL),
+(22, 1, 1, 1, 'RENT-001', 'PV', '2024-08-05', NULL, 'Monthly Rent', NULL, NULL, 1.00000000, 15000.0000, 15000.0000, 'posted', NULL, 1, 1, '2026-06-10 09:42:55', '2026-06-10 09:42:55', '2026-06-10 09:42:55', 0, NULL, NULL),
+(24, 1, NULL, 1, 'JV-00100', 'JV', '2026-08-18', 'TEST-JV-PARTY', 'Test JV Entry with Customer/Supplier allocation', 1, NULL, 1.00000000, 1500.0000, 1500.0000, 'posted', NULL, 0, 0, '2026-08-18 08:28:37', '2026-08-18 08:28:36', '2026-08-18 08:28:37', 0, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -1098,6 +1547,7 @@ CREATE TABLE `journal_lines` (
   `id` int(10) UNSIGNED NOT NULL,
   `journal_entry_id` int(10) UNSIGNED NOT NULL,
   `account_id` int(10) UNSIGNED NOT NULL,
+  `party_id` int(10) UNSIGNED DEFAULT NULL,
   `dr_amount` decimal(20,4) DEFAULT 0.0000,
   `cr_amount` decimal(20,4) DEFAULT 0.0000,
   `narration` varchar(500) DEFAULT NULL,
@@ -1110,44 +1560,54 @@ CREATE TABLE `journal_lines` (
 -- Dumping data for table `journal_lines`
 --
 
-INSERT INTO `journal_lines` (`id`, `journal_entry_id`, `account_id`, `dr_amount`, `cr_amount`, `narration`, `cost_center`, `line_order`, `cost_centre_id`) VALUES
-(1, 1, 1, 50000.0000, 0.0000, 'Opening Cash Balance', NULL, 1, NULL),
-(2, 1, 2, 150000.0000, 0.0000, 'Opening Bank Balance', NULL, 2, NULL),
-(3, 1, 4, 100000.0000, 0.0000, 'Opening Inventory', NULL, 3, NULL),
-(4, 1, 6, 200000.0000, 0.0000, 'Office Equipment', NULL, 4, NULL),
-(5, 1, 8, 0.0000, 50000.0000, 'Accounts Payable - Suppliers', NULL, 5, NULL),
-(6, 1, 11, 0.0000, 100000.0000, 'Short Term Loan', NULL, 6, NULL),
-(7, 1, 12, 0.0000, 350000.0000, 'Owner\'s Capital', NULL, 7, NULL),
-(14, 3, 12, 75000.0000, 0.0000, 'Purchase - Electronics', NULL, 1, NULL),
-(15, 3, 7, 0.0000, 75000.0000, 'Tech Wholesale - Creditor', NULL, 2, NULL),
-(16, 4, 12, 25000.0000, 0.0000, 'Purchase - Office Supplies', NULL, 1, NULL),
-(17, 4, 7, 0.0000, 25000.0000, 'Office Mart - Creditor', NULL, 2, NULL),
-(18, 5, 3, 60000.0000, 0.0000, 'Retail Mart - Receivable', NULL, 1, NULL),
-(19, 5, 11, 0.0000, 60000.0000, 'Sales Revenue', NULL, 2, NULL),
-(20, 6, 3, 45000.0000, 0.0000, 'Super Store - Receivable', NULL, 1, NULL),
-(21, 6, 11, 0.0000, 45000.0000, 'Sales Revenue', NULL, 2, NULL),
-(24, 7, 7, 40000.0000, 0.0000, 'Tech Wholesale - Creditor', NULL, 1, NULL),
-(25, 7, 2, 0.0000, 40000.0000, 'Bank Payment - Tech Wholesale', NULL, 2, NULL),
-(28, 8, 14, 30000.0000, 0.0000, 'Office Rent August', NULL, 1, NULL),
-(29, 8, 2, 0.0000, 30000.0000, 'Bank Payment - Rent', NULL, 2, NULL),
-(30, 9, 13, 45000.0000, 0.0000, 'Staff Salaries August', NULL, 1, NULL),
-(31, 9, 2, 0.0000, 45000.0000, 'Bank Payment - Salaries', NULL, 2, NULL),
-(32, 10, 15, 8000.0000, 0.0000, 'Electricity & Water Bills', NULL, 1, NULL),
-(33, 10, 2, 0.0000, 8000.0000, 'Bank Payment - Utilities', NULL, 2, NULL),
-(34, 11, 16, 5000.0000, 0.0000, 'Stationery & Office Supplies', NULL, 1, NULL),
-(35, 11, 1, 0.0000, 5000.0000, 'Cash Payment', NULL, 2, NULL),
-(36, 12, 18, 833.0000, 0.0000, 'Depreciation Expense', NULL, 1, NULL),
-(37, 12, 6, 0.0000, 833.0000, 'Accumulated Depreciation', NULL, 2, NULL),
-(44, 15, 1, 50000.0000, 0.0000, 'Opening Cash Balance', NULL, 1, NULL),
-(45, 15, 2, 150000.0000, 0.0000, 'Opening Bank Balance', NULL, 2, NULL),
-(46, 15, 4, 50000.0000, 0.0000, 'Opening Inventory', NULL, 3, NULL),
-(47, 15, 5, 50000.0000, 0.0000, 'Office Equipment', NULL, 4, NULL),
-(48, 15, 7, 0.0000, 50000.0000, 'Accounts Payable', NULL, 5, NULL),
-(49, 15, 9, 0.0000, 250000.0000, 'Owner\'s Capital', NULL, 6, NULL),
-(50, 16, 12, 75000.0000, 0.0000, 'Purchase - Electronics', NULL, 1, NULL),
-(51, 16, 7, 0.0000, 75000.0000, 'Tech Wholesale - Creditor', NULL, 2, NULL),
-(52, 18, 19, 1000.0000, 0.0000, 'Interest Expense', NULL, 1, NULL),
-(53, 18, 8, 0.0000, 1000.0000, 'Interest Accrued on Loan', NULL, 2, NULL);
+INSERT INTO `journal_lines` (`id`, `journal_entry_id`, `account_id`, `party_id`, `dr_amount`, `cr_amount`, `narration`, `cost_center`, `line_order`, `cost_centre_id`) VALUES
+(1, 1, 1, NULL, 50000.0000, 0.0000, 'Opening Cash Balance', NULL, 1, NULL),
+(2, 1, 2, NULL, 150000.0000, 0.0000, 'Opening Bank Balance', NULL, 2, NULL),
+(3, 1, 4, NULL, 100000.0000, 0.0000, 'Opening Inventory', NULL, 3, NULL),
+(4, 1, 6, NULL, 200000.0000, 0.0000, 'Office Equipment', NULL, 4, NULL),
+(5, 1, 8, NULL, 0.0000, 50000.0000, 'Accounts Payable - Suppliers', NULL, 5, NULL),
+(6, 1, 11, NULL, 0.0000, 100000.0000, 'Short Term Loan', NULL, 6, NULL),
+(7, 1, 12, NULL, 0.0000, 350000.0000, 'Owner\'s Capital', NULL, 7, NULL),
+(14, 3, 12, NULL, 75000.0000, 0.0000, 'Purchase - Electronics', NULL, 1, NULL),
+(15, 3, 7, NULL, 0.0000, 75000.0000, 'Tech Wholesale - Creditor', NULL, 2, NULL),
+(16, 4, 12, NULL, 25000.0000, 0.0000, 'Purchase - Office Supplies', NULL, 1, NULL),
+(17, 4, 7, NULL, 0.0000, 25000.0000, 'Office Mart - Creditor', NULL, 2, NULL),
+(18, 5, 3, NULL, 60000.0000, 0.0000, 'Retail Mart - Receivable', NULL, 1, NULL),
+(19, 5, 11, NULL, 0.0000, 60000.0000, 'Sales Revenue', NULL, 2, NULL),
+(20, 6, 3, NULL, 45000.0000, 0.0000, 'Super Store - Receivable', NULL, 1, NULL),
+(21, 6, 11, NULL, 0.0000, 45000.0000, 'Sales Revenue', NULL, 2, NULL),
+(24, 7, 7, NULL, 40000.0000, 0.0000, 'Tech Wholesale - Creditor', NULL, 1, NULL),
+(25, 7, 2, NULL, 0.0000, 40000.0000, 'Bank Payment - Tech Wholesale', NULL, 2, NULL),
+(28, 8, 14, NULL, 30000.0000, 0.0000, 'Office Rent August', NULL, 1, NULL),
+(29, 8, 2, NULL, 0.0000, 30000.0000, 'Bank Payment - Rent', NULL, 2, NULL),
+(30, 9, 13, NULL, 45000.0000, 0.0000, 'Staff Salaries August', NULL, 1, NULL),
+(31, 9, 2, NULL, 0.0000, 45000.0000, 'Bank Payment - Salaries', NULL, 2, NULL),
+(32, 10, 15, NULL, 8000.0000, 0.0000, 'Electricity & Water Bills', NULL, 1, NULL),
+(33, 10, 2, NULL, 0.0000, 8000.0000, 'Bank Payment - Utilities', NULL, 2, NULL),
+(34, 11, 16, NULL, 5000.0000, 0.0000, 'Stationery & Office Supplies', NULL, 1, NULL),
+(35, 11, 1, NULL, 0.0000, 5000.0000, 'Cash Payment', NULL, 2, NULL),
+(36, 12, 18, NULL, 833.0000, 0.0000, 'Depreciation Expense', NULL, 1, NULL),
+(37, 12, 6, NULL, 0.0000, 833.0000, 'Accumulated Depreciation', NULL, 2, NULL),
+(44, 15, 1, NULL, 50000.0000, 0.0000, 'Opening Cash Balance', NULL, 1, NULL),
+(45, 15, 2, NULL, 150000.0000, 0.0000, 'Opening Bank Balance', NULL, 2, NULL),
+(46, 15, 4, NULL, 50000.0000, 0.0000, 'Opening Inventory', NULL, 3, NULL),
+(47, 15, 5, NULL, 50000.0000, 0.0000, 'Office Equipment', NULL, 4, NULL),
+(48, 15, 7, NULL, 0.0000, 50000.0000, 'Accounts Payable', NULL, 5, NULL),
+(49, 15, 9, NULL, 0.0000, 250000.0000, 'Owner\'s Capital', NULL, 6, NULL),
+(50, 16, 12, NULL, 75000.0000, 0.0000, 'Purchase - Electronics', NULL, 1, NULL),
+(51, 16, 7, NULL, 0.0000, 75000.0000, 'Tech Wholesale - Creditor', NULL, 2, NULL),
+(52, 18, 19, NULL, 1000.0000, 0.0000, 'Interest Expense', NULL, 1, NULL),
+(53, 18, 8, NULL, 0.0000, 1000.0000, 'Interest Accrued on Loan', NULL, 2, NULL),
+(54, 19, 5, NULL, 100000.0000, 0.0000, 'Bank/Cash Receipt', NULL, 1, NULL),
+(55, 19, 52, NULL, 0.0000, 100000.0000, 'Sales Revenue', NULL, 2, NULL),
+(56, 20, 64, NULL, 60000.0000, 0.0000, 'Purchases', NULL, 1, NULL),
+(57, 20, 5, NULL, 0.0000, 60000.0000, 'Bank Payment', NULL, 2, NULL),
+(58, 21, 70, NULL, 20000.0000, 0.0000, 'Salary Expense', NULL, 1, NULL),
+(59, 21, 5, NULL, 0.0000, 20000.0000, 'Bank Payment', NULL, 2, NULL),
+(60, 22, 74, NULL, 15000.0000, 0.0000, 'Rent Expense', NULL, 1, NULL),
+(61, 22, 5, NULL, 0.0000, 15000.0000, 'Bank Payment', NULL, 2, NULL),
+(62, 24, 2, 1, 1500.0000, 0.0000, 'Debit Accounts Receivable', NULL, 0, NULL),
+(63, 24, 3, 1, 0.0000, 1500.0000, 'Credit Sales Account', NULL, 1, NULL);
 
 -- --------------------------------------------------------
 
@@ -1211,6 +1671,16 @@ CREATE TABLE `leave_types` (
   `is_paid` tinyint(1) DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `leave_types`
+--
+
+INSERT INTO `leave_types` (`id`, `company_id`, `name`, `code`, `days_allowed`, `is_paid`) VALUES
+(9, 1, 'Casual Leave', 'CL', 14, 1),
+(10, 1, 'Sick Leave', 'SL', 10, 1),
+(11, 1, 'Earned Leave', 'EL', 15, 1),
+(12, 1, 'Unpaid Leave', 'LWP', 0, 0);
+
 -- --------------------------------------------------------
 
 --
@@ -1249,22 +1719,48 @@ CREATE TABLE `parties` (
   `is_active` tinyint(1) DEFAULT 1,
   `notes` text DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `blacklisted` tinyint(1) DEFAULT 0,
+  `supplier_type` varchar(50) DEFAULT 'trader',
+  `lead_time_days` int(11) DEFAULT 0,
+  `msme_no` varchar(50) DEFAULT NULL,
+  `msme_type` varchar(20) DEFAULT NULL,
+  `tan` varchar(20) DEFAULT NULL,
+  `bank_name` varchar(120) DEFAULT NULL,
+  `bank_account_no` varchar(60) DEFAULT NULL,
+  `bank_ifsc` varchar(20) DEFAULT NULL,
+  `bank_branch` varchar(120) DEFAULT NULL,
+  `bank_account_type` varchar(30) DEFAULT 'current',
+  `payment_terms` varchar(100) DEFAULT NULL,
+  `tds_section` varchar(20) DEFAULT NULL,
+  `supplier_category` varchar(100) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Dumping data for table `parties`
 --
 
-INSERT INTO `parties` (`id`, `company_id`, `branch_id`, `party_type`, `account_id`, `code`, `name`, `legal_name`, `gstin`, `pan`, `email`, `phone`, `mobile`, `address_line1`, `address_line2`, `city`, `state`, `country`, `pincode`, `state_code`, `credit_limit`, `credit_days`, `opening_balance`, `ob_type`, `price_list_id`, `currency_id`, `tds_applicable`, `tds_rate`, `is_active`, `notes`, `created_at`, `updated_at`) VALUES
-(1, 1, NULL, 'supplier', NULL, 'SUP-001', 'Tech Wholesale Ltd.', NULL, NULL, NULL, 'sales@techwholesale.com', '01712345678', NULL, '234 Industrial Area, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02'),
-(2, 1, NULL, 'supplier', NULL, 'SUP-002', 'Office Mart', NULL, NULL, NULL, 'orders@officemart.com', '01812345679', NULL, '55 Commercial Street, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 45, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02'),
-(3, 1, NULL, 'supplier', NULL, 'SUP-003', 'Global Electronics', NULL, NULL, NULL, 'info@globalelec.com', '01912345680', NULL, '112 Electronics Complex, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02'),
-(4, 1, NULL, 'supplier', NULL, 'SUP-004', 'Furniture World', NULL, NULL, NULL, 'contact@furnitureworld.com', '01798765432', NULL, '78 Furniture Market, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 60, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02'),
-(5, 1, NULL, 'customer', NULL, 'CUS-001', 'Retail Mart', NULL, NULL, NULL, 'accounts@retailmart.com', '01912345678', NULL, '45 Shopping Mall, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02'),
-(6, 1, NULL, 'customer', NULL, 'CUS-002', 'Super Store Ltd.', NULL, NULL, NULL, 'purchase@superstore.com', '01512345678', NULL, '67 Commercial Complex, Chittagong', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02'),
-(7, 1, NULL, 'customer', NULL, 'CUS-003', 'Online Shop BD', NULL, NULL, NULL, 'orders@onlineshop.com', '01612345678', NULL, '89 E-Commerce Hub, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 15, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02'),
-(8, 1, NULL, 'customer', NULL, 'CUS-004', 'Wholesale Distributors', NULL, NULL, NULL, 'info@wholesalebd.com', '01712345699', NULL, '123 Wholesale Market, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 45, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02');
+INSERT INTO `parties` (`id`, `company_id`, `branch_id`, `party_type`, `account_id`, `code`, `name`, `legal_name`, `gstin`, `pan`, `email`, `phone`, `mobile`, `address_line1`, `address_line2`, `city`, `state`, `country`, `pincode`, `state_code`, `credit_limit`, `credit_days`, `opening_balance`, `ob_type`, `price_list_id`, `currency_id`, `tds_applicable`, `tds_rate`, `is_active`, `notes`, `created_at`, `updated_at`, `blacklisted`, `supplier_type`, `lead_time_days`, `msme_no`, `msme_type`, `tan`, `bank_name`, `bank_account_no`, `bank_ifsc`, `bank_branch`, `bank_account_type`, `payment_terms`, `tds_section`, `supplier_category`) VALUES
+(1, 1, NULL, 'supplier', NULL, 'SUP-001', 'Tech Wholesale Ltd.', NULL, NULL, NULL, 'sales@techwholesale.com', '01712345678', NULL, '234 Industrial Area, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(2, 1, NULL, 'supplier', NULL, 'SUP-002', 'Office Mart', NULL, NULL, NULL, 'orders@officemart.com', '01812345679', NULL, '55 Commercial Street, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 45, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(3, 1, NULL, 'supplier', NULL, 'SUP-003', 'Global Electronics', NULL, NULL, NULL, 'info@globalelec.com', '01912345680', NULL, '112 Electronics Complex, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(4, 1, NULL, 'supplier', NULL, 'SUP-004', 'Furniture World', NULL, NULL, NULL, 'contact@furnitureworld.com', '01798765432', NULL, '78 Furniture Market, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 60, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(5, 1, NULL, 'customer', NULL, 'CUS-001', 'Retail Mart', NULL, NULL, NULL, 'accounts@retailmart.com', '01912345678', NULL, '45 Shopping Mall, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(6, 1, NULL, 'customer', NULL, 'CUS-002', 'Super Store Ltd.', NULL, NULL, NULL, 'purchase@superstore.com', '01512345678', NULL, '67 Commercial Complex, Chittagong', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(7, 1, NULL, 'customer', NULL, 'CUS-003', 'Online Shop BD', NULL, NULL, NULL, 'orders@onlineshop.com', '01612345678', NULL, '89 E-Commerce Hub, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 15, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(8, 1, NULL, 'customer', NULL, 'CUS-004', 'Wholesale Distributors', NULL, NULL, NULL, 'info@wholesalebd.com', '01712345699', NULL, '123 Wholesale Market, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 45, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-06-10 06:21:02', '2026-06-10 06:21:02', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(9, 1, 1, 'customer', NULL, 'CUST-001', 'TechCorp Solutions Ltd', NULL, '27AAACT1234F1Z1', 'AAACT1234F', 'billing@techcorp.com', '+880-1711-123456', NULL, 'Banani, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:05:37', '2026-08-18 09:05:37', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(10, 1, 1, 'customer', NULL, 'CUST-002', 'Global Retailers Group', NULL, '27AAACG5678F1Z2', 'AAACG5678F', 'accounts@globalretail.com', '+880-1819-234567', NULL, 'Motijheel, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:05:37', '2026-08-18 09:05:37', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(11, 1, 1, 'supplier', NULL, 'SUPP-001', 'Silicon Hardware Suppliers', NULL, '27AAACS1122F1Z4', 'AAACS1122F', 'orders@siliconhardware.com', '+880-1715-998877', NULL, 'IDB Bhaban, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:05:37', '2026-08-18 09:05:37', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(12, 1, 1, 'supplier', NULL, 'SUPP-002', 'Prime Office Furniture', NULL, '27AAACP3344F1Z5', 'AAACP3344F', 'sales@primefurniture.com', '+880-1811-443322', NULL, 'Tejgaon I/A, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:05:37', '2026-08-18 09:05:37', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(13, 1, 1, 'customer', NULL, 'CUST-001', 'TechCorp Solutions Ltd', NULL, '27AAACT1234F1Z1', 'AAACT1234F', 'billing@techcorp.com', '+880-1711-123456', NULL, 'Banani, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:05:52', '2026-08-18 09:05:52', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(14, 1, 1, 'customer', NULL, 'CUST-002', 'Global Retailers Group', NULL, '27AAACG5678F1Z2', 'AAACG5678F', 'accounts@globalretail.com', '+880-1819-234567', NULL, 'Motijheel, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:05:52', '2026-08-18 09:05:52', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(15, 1, 1, 'supplier', NULL, 'SUPP-001', 'Silicon Hardware Suppliers', NULL, '27AAACS1122F1Z4', 'AAACS1122F', 'orders@siliconhardware.com', '+880-1715-998877', NULL, 'IDB Bhaban, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:05:52', '2026-08-18 09:05:52', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(16, 1, 1, 'supplier', NULL, 'SUPP-002', 'Prime Office Furniture', NULL, '27AAACP3344F1Z5', 'AAACP3344F', 'sales@primefurniture.com', '+880-1811-443322', NULL, 'Tejgaon I/A, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:05:52', '2026-08-18 09:05:52', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(17, 1, 1, 'customer', NULL, 'CUST-001', 'TechCorp Solutions Ltd', NULL, '27AAACT1234F1Z1', 'AAACT1234F', 'billing@techcorp.com', '+880-1711-123456', NULL, 'Banani, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:06:08', '2026-08-18 09:06:08', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(18, 1, 1, 'customer', NULL, 'CUST-002', 'Global Retailers Group', NULL, '27AAACG5678F1Z2', 'AAACG5678F', 'accounts@globalretail.com', '+880-1819-234567', NULL, 'Motijheel, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:06:08', '2026-08-18 09:06:08', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(19, 1, 1, 'supplier', NULL, 'SUPP-001', 'Silicon Hardware Suppliers', NULL, '27AAACS1122F1Z4', 'AAACS1122F', 'orders@siliconhardware.com', '+880-1715-998877', NULL, 'IDB Bhaban, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:06:08', '2026-08-18 09:06:08', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL),
+(20, 1, 1, 'supplier', NULL, 'SUPP-002', 'Prime Office Furniture', NULL, '27AAACP3344F1Z5', 'AAACP3344F', 'sales@primefurniture.com', '+880-1811-443322', NULL, 'Tejgaon I/A, Dhaka', NULL, NULL, NULL, 'India', NULL, NULL, 0.0000, 30, 0.0000, 'debit', NULL, NULL, 0, 0.00, 1, NULL, '2026-08-18 09:06:08', '2026-08-18 09:06:08', 0, 'trader', 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'current', NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -1401,6 +1897,225 @@ CREATE TABLE `price_list_items` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `projects`
+--
+
+CREATE TABLE `projects` (
+  `id` int(11) NOT NULL,
+  `company_id` int(11) NOT NULL,
+  `branch_id` int(11) DEFAULT NULL,
+  `project_code` varchar(30) NOT NULL,
+  `project_name` varchar(150) NOT NULL,
+  `customer_id` int(11) DEFAULT NULL,
+  `budget` decimal(15,2) DEFAULT 0.00,
+  `status` enum('planning','in_progress','completed','on_hold') DEFAULT 'in_progress',
+  `start_date` date DEFAULT NULL,
+  `end_date` date DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `projects`
+--
+
+INSERT INTO `projects` (`id`, `company_id`, `branch_id`, `project_code`, `project_name`, `customer_id`, `budget`, `status`, `start_date`, `end_date`, `created_at`) VALUES
+(1, 1, 1, 'PRJ-2026-01', 'Bank ERP Data Center Installation', NULL, 1200000.00, 'in_progress', '2026-01-01', '2026-06-30', '2026-08-18 09:05:38'),
+(2, 1, 2, 'PRJ-2026-02', 'Chittagong Port Smart Warehouse Upgrade', NULL, 850000.00, 'in_progress', '2026-02-15', '2026-08-31', '2026-08-18 09:05:38'),
+(3, 1, 1, 'PRJ-2026-01', 'Bank ERP Data Center Installation', NULL, 1200000.00, 'in_progress', '2026-01-01', '2026-06-30', '2026-08-18 09:05:53'),
+(4, 1, 2, 'PRJ-2026-02', 'Chittagong Port Smart Warehouse Upgrade', NULL, 850000.00, 'in_progress', '2026-02-15', '2026-08-31', '2026-08-18 09:05:53'),
+(5, 1, 1, 'PRJ-2026-01', 'Bank ERP Data Center Installation', NULL, 1200000.00, 'in_progress', '2026-01-01', '2026-06-30', '2026-08-18 09:06:08'),
+(6, 1, 2, 'PRJ-2026-02', 'Chittagong Port Smart Warehouse Upgrade', NULL, 850000.00, 'in_progress', '2026-02-15', '2026-08-31', '2026-08-18 09:06:08');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `purchase_invoices`
+--
+
+CREATE TABLE `purchase_invoices` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `branch_id` int(10) UNSIGNED DEFAULT NULL,
+  `supplier_id` int(10) UNSIGNED NOT NULL,
+  `po_id` int(10) UNSIGNED DEFAULT NULL,
+  `grn_id` int(10) UNSIGNED DEFAULT NULL,
+  `fiscal_year_id` int(10) UNSIGNED NOT NULL,
+  `invoice_number` varchar(30) NOT NULL,
+  `invoice_date` date NOT NULL,
+  `due_date` date DEFAULT NULL,
+  `supplier_invoice_no` varchar(50) DEFAULT NULL,
+  `supplier_invoice_date` date DEFAULT NULL,
+  `subtotal` decimal(20,4) DEFAULT 0.0000,
+  `discount_amount` decimal(20,4) DEFAULT 0.0000,
+  `discount_pct` decimal(5,2) DEFAULT 0.00,
+  `taxable_amount` decimal(20,4) DEFAULT 0.0000,
+  `cgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `sgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `igst_amount` decimal(20,4) DEFAULT 0.0000,
+  `cess_amount` decimal(20,4) DEFAULT 0.0000,
+  `tds_amount` decimal(20,4) DEFAULT 0.0000,
+  `other_charges` decimal(20,4) DEFAULT 0.0000,
+  `round_off` decimal(10,4) DEFAULT 0.0000,
+  `grand_total` decimal(20,4) DEFAULT 0.0000,
+  `paid_amount` decimal(20,4) DEFAULT 0.0000,
+  `balance_due` decimal(20,4) DEFAULT 0.0000,
+  `status` enum('draft','posted','partial','paid','cancelled','disputed') DEFAULT 'draft',
+  `journal_entry_id` int(10) UNSIGNED DEFAULT NULL,
+  `narration` text DEFAULT NULL,
+  `created_by` int(10) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `purchase_invoices`
+--
+
+INSERT INTO `purchase_invoices` (`id`, `company_id`, `branch_id`, `supplier_id`, `po_id`, `grn_id`, `fiscal_year_id`, `invoice_number`, `invoice_date`, `due_date`, `supplier_invoice_no`, `supplier_invoice_date`, `subtotal`, `discount_amount`, `discount_pct`, `taxable_amount`, `cgst_amount`, `sgst_amount`, `igst_amount`, `cess_amount`, `tds_amount`, `other_charges`, `round_off`, `grand_total`, `paid_amount`, `balance_due`, `status`, `journal_entry_id`, `narration`, `created_by`, `created_at`, `updated_at`) VALUES
+(3, 1, 1, 1, NULL, NULL, 1, 'PI-2024001', '2024-07-20', '2024-08-19', 'TW-INV-001', NULL, 0.0000, 0.0000, 0.00, 25700.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 25700.0000, 0.0000, 0.0000, 'paid', NULL, NULL, 1, '2026-06-10 08:38:35', '2026-06-10 08:38:35');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `purchase_invoice_items`
+--
+
+CREATE TABLE `purchase_invoice_items` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `purchase_invoice_id` int(10) UNSIGNED NOT NULL,
+  `po_item_id` int(10) UNSIGNED DEFAULT NULL,
+  `grn_item_id` int(10) UNSIGNED DEFAULT NULL,
+  `item_id` int(10) UNSIGNED NOT NULL,
+  `description` varchar(500) DEFAULT NULL,
+  `hsn_code` varchar(20) DEFAULT NULL,
+  `unit_id` int(10) UNSIGNED DEFAULT NULL,
+  `quantity` decimal(20,4) DEFAULT 1.0000,
+  `rate` decimal(20,4) DEFAULT 0.0000,
+  `discount_pct` decimal(5,2) DEFAULT 0.00,
+  `discount_amount` decimal(20,4) DEFAULT 0.0000,
+  `taxable_amount` decimal(20,4) DEFAULT 0.0000,
+  `tax_category_id` int(10) UNSIGNED DEFAULT NULL,
+  `cgst_rate` decimal(5,2) DEFAULT 0.00,
+  `sgst_rate` decimal(5,2) DEFAULT 0.00,
+  `igst_rate` decimal(5,2) DEFAULT 0.00,
+  `cess_rate` decimal(5,2) DEFAULT 0.00,
+  `cgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `sgst_amount` decimal(20,4) DEFAULT 0.0000,
+  `igst_amount` decimal(20,4) DEFAULT 0.0000,
+  `cess_amount` decimal(20,4) DEFAULT 0.0000,
+  `total_amount` decimal(20,4) DEFAULT 0.0000,
+  `line_order` smallint(5) UNSIGNED DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `purchase_orders`
+--
+
+CREATE TABLE `purchase_orders` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `supplier_id` int(10) UNSIGNED NOT NULL,
+  `po_number` varchar(30) NOT NULL,
+  `po_date` date NOT NULL,
+  `expected_date` date DEFAULT NULL,
+  `delivery_address` text DEFAULT NULL,
+  `subtotal` decimal(20,4) DEFAULT 0.0000,
+  `discount_amount` decimal(20,4) DEFAULT 0.0000,
+  `tax_amount` decimal(20,4) DEFAULT 0.0000,
+  `grand_total` decimal(20,4) DEFAULT 0.0000,
+  `status` enum('draft','sent','received','cancelled') DEFAULT 'draft',
+  `notes` text DEFAULT NULL,
+  `created_by` int(10) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `purchase_orders`
+--
+
+INSERT INTO `purchase_orders` (`id`, `company_id`, `supplier_id`, `po_number`, `po_date`, `expected_date`, `delivery_address`, `subtotal`, `discount_amount`, `tax_amount`, `grand_total`, `status`, `notes`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, 'PO-2024-0001', '2024-07-10', '2024-07-25', NULL, 25700.0000, 0.0000, 0.0000, 25700.0000, 'received', 'Urgent order for new branch setup', 1, '2024-07-10 03:30:00', '2026-06-10 08:06:20');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `purchase_order_items`
+--
+
+CREATE TABLE `purchase_order_items` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `po_id` int(10) UNSIGNED NOT NULL,
+  `item_id` int(10) UNSIGNED NOT NULL,
+  `description` varchar(500) DEFAULT NULL,
+  `quantity` decimal(20,4) DEFAULT 1.0000,
+  `rate` decimal(20,4) DEFAULT 0.0000,
+  `amount` decimal(20,4) DEFAULT 0.0000,
+  `expected_date` date DEFAULT NULL,
+  `received_qty` decimal(20,4) DEFAULT 0.0000,
+  `qty_received` decimal(20,4) DEFAULT 0.0000
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `purchase_payments`
+--
+
+CREATE TABLE `purchase_payments` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `purchase_invoice_id` int(10) UNSIGNED NOT NULL,
+  `payment_date` date NOT NULL,
+  `amount` decimal(20,4) NOT NULL,
+  `payment_mode` enum('cash','bank','cheque','neft','rtgs','upi') DEFAULT 'bank',
+  `reference` varchar(100) DEFAULT NULL,
+  `journal_entry_id` int(10) UNSIGNED DEFAULT NULL,
+  `created_by` int(10) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `reorder_rules`
+--
+
+CREATE TABLE `reorder_rules` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `item_id` int(10) UNSIGNED NOT NULL,
+  `supplier_id` int(10) UNSIGNED DEFAULT NULL,
+  `warehouse_id` int(10) UNSIGNED DEFAULT NULL,
+  `reorder_level` decimal(20,4) DEFAULT 0.0000,
+  `reorder_qty` decimal(20,4) DEFAULT 0.0000,
+  `max_stock_level` decimal(20,4) DEFAULT 0.0000,
+  `safety_stock` decimal(20,4) DEFAULT 0.0000,
+  `lead_time_days` int(10) UNSIGNED DEFAULT 0,
+  `auto_po` tinyint(1) DEFAULT 0,
+  `last_po_date` date DEFAULT NULL,
+  `last_checked` timestamp NULL DEFAULT NULL,
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_by` int(10) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `reorder_rules`
+--
+
+INSERT INTO `reorder_rules` (`id`, `company_id`, `item_id`, `supplier_id`, `warehouse_id`, `reorder_level`, `reorder_qty`, `max_stock_level`, `safety_stock`, `lead_time_days`, `auto_po`, `last_po_date`, `last_checked`, `is_active`, `created_by`, `created_at`, `updated_at`) VALUES
+(5, 1, 7, 1, NULL, 10.0000, 25.0000, 0.0000, 0.0000, 0, 1, NULL, NULL, 1, 1, '2026-06-10 08:46:33', '2026-06-10 08:46:33'),
+(6, 1, 8, 2, NULL, 20.0000, 50.0000, 0.0000, 0.0000, 0, 0, NULL, NULL, 1, 1, '2026-06-10 08:46:33', '2026-06-10 08:46:33'),
+(7, 1, 9, 1, NULL, 5.0000, 15.0000, 0.0000, 0.0000, 0, 1, NULL, NULL, 1, 1, '2026-06-10 08:46:33', '2026-06-10 08:46:33'),
+(8, 1, 10, 2, NULL, 100.0000, 200.0000, 0.0000, 0.0000, 0, 0, NULL, NULL, 1, 1, '2026-06-10 08:46:33', '2026-06-10 08:46:33');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `roles`
 --
 
@@ -1469,6 +2184,50 @@ CREATE TABLE `salary_structure_components` (
   `monthly_amount` decimal(20,4) DEFAULT 0.0000,
   `sequence` tinyint(3) UNSIGNED DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `sales_returns`
+--
+
+CREATE TABLE `sales_returns` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `company_id` int(10) UNSIGNED NOT NULL,
+  `return_no` varchar(50) NOT NULL,
+  `party_id` int(10) UNSIGNED DEFAULT NULL COMMENT 'Customer',
+  `invoice_id` int(10) UNSIGNED DEFAULT NULL COMMENT 'Original Sales Invoice',
+  `invoice_no` varchar(50) DEFAULT NULL,
+  `return_date` date NOT NULL,
+  `return_type` varchar(30) NOT NULL DEFAULT 'sales_return',
+  `return_reason` varchar(50) DEFAULT NULL,
+  `warehouse_id` int(10) UNSIGNED DEFAULT NULL,
+  `total_amount` decimal(18,4) NOT NULL DEFAULT 0.0000,
+  `tax_amount` decimal(18,4) NOT NULL DEFAULT 0.0000,
+  `narration` text DEFAULT NULL,
+  `status` enum('draft','posted','cancelled') NOT NULL DEFAULT 'draft',
+  `journal_entry_id` int(10) UNSIGNED DEFAULT NULL,
+  `created_by` int(10) UNSIGNED DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `sales_return_lines`
+--
+
+CREATE TABLE `sales_return_lines` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `return_id` int(10) UNSIGNED NOT NULL,
+  `item_id` int(10) UNSIGNED DEFAULT NULL,
+  `qty` decimal(14,4) NOT NULL DEFAULT 0.0000,
+  `unit_id` int(10) UNSIGNED DEFAULT NULL,
+  `rate` decimal(14,4) NOT NULL DEFAULT 0.0000,
+  `amount` decimal(18,4) NOT NULL DEFAULT 0.0000,
+  `tax_amount` decimal(14,4) NOT NULL DEFAULT 0.0000,
+  `narration` varchar(255) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -1669,6 +2428,32 @@ CREATE TABLE `tax_rates` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `tds_sections`
+--
+
+CREATE TABLE `tds_sections` (
+  `id` int(11) NOT NULL,
+  `code` varchar(20) NOT NULL,
+  `name` varchar(150) NOT NULL,
+  `rate_individual` decimal(5,2) NOT NULL DEFAULT 1.00,
+  `rate_company` decimal(5,2) NOT NULL DEFAULT 2.00,
+  `threshold_amount` decimal(12,2) NOT NULL DEFAULT 30000.00,
+  `is_active` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `tds_sections`
+--
+
+INSERT INTO `tds_sections` (`id`, `code`, `name`, `rate_individual`, `rate_company`, `threshold_amount`, `is_active`) VALUES
+(1, 'Sec 194C', 'Payment to Contractors / Sub-contractors', 1.00, 2.00, 30000.00, 1),
+(2, 'Sec 194J', 'Fees for Professional or Technical Services', 10.00, 10.00, 30000.00, 1),
+(3, 'Sec 194H', 'Commission or Brokerage', 5.00, 5.00, 15000.00, 1),
+(4, 'Sec 194I', 'Rent on Building & Furniture', 10.00, 10.00, 240000.00, 1);
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `tds_slabs`
 --
 
@@ -1696,6 +2481,13 @@ CREATE TABLE `units` (
   `base_unit_id` int(10) UNSIGNED DEFAULT NULL,
   `conversion` decimal(20,8) DEFAULT 1.00000000
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `units`
+--
+
+INSERT INTO `units` (`id`, `company_id`, `name`, `symbol`, `base_unit_id`, `conversion`) VALUES
+(1, 1, 'Piece', 'PCS', NULL, 1.00000000);
 
 -- --------------------------------------------------------
 
@@ -1729,7 +2521,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `name`, `email`, `password_hash`, `role_id`, `company_id`, `branch_id`, `lang_code`, `timezone`, `theme`, `two_fa_enabled`, `two_fa_secret`, `password_changed_at`, `login_attempts`, `locked_until`, `is_active`, `last_login`, `created_at`) VALUES
-(2, 'Administrator', 'admin@example.com', '$2y$10$CqLhtnvhd0v9zaUXp3g8Uu6t/u9l7/hB30OW/lfBUNoW2wpGoveRS', 1, 1, 1, 'en', 'Asia/Dhaka', 'light', 0, NULL, NULL, 0, NULL, 1, '2026-06-10 06:09:21', '2026-06-10 05:58:07'),
+(2, 'Administrator', 'admin@example.com', '$2y$10$CqLhtnvhd0v9zaUXp3g8Uu6t/u9l7/hB30OW/lfBUNoW2wpGoveRS', 1, 1, 1, 'en', 'Asia/Dhaka', 'light', 0, NULL, NULL, 0, NULL, 1, '2026-08-18 09:46:25', '2026-06-10 05:58:07'),
 (4, 'Test User', 'test@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 1, 1, NULL, 'en', 'Asia/Dhaka', 'light', 0, NULL, NULL, 0, NULL, 1, NULL, '2026-06-10 06:05:52');
 
 -- --------------------------------------------------------
@@ -1748,6 +2540,22 @@ CREATE TABLE `user_permissions` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `vendor_tds`
+--
+
+CREATE TABLE `vendor_tds` (
+  `id` int(11) NOT NULL,
+  `company_id` int(11) NOT NULL,
+  `supplier_id` int(11) NOT NULL,
+  `tds_section_id` int(11) NOT NULL,
+  `pan_no` varchar(20) DEFAULT NULL,
+  `deductee_type` enum('individual','company') DEFAULT 'company',
+  `is_active` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `voucher_sequences`
 --
 
@@ -1760,6 +2568,75 @@ CREATE TABLE `voucher_sequences` (
   `last_number` int(10) UNSIGNED DEFAULT 0,
   `pad_length` tinyint(3) UNSIGNED DEFAULT 5
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `voucher_sequences`
+--
+
+INSERT INTO `voucher_sequences` (`id`, `company_id`, `branch_id`, `voucher_type`, `prefix`, `last_number`, `pad_length`) VALUES
+(5, 1, NULL, 'JV', 'JV-', 100, 5);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `voucher_types`
+--
+
+CREATE TABLE `voucher_types` (
+  `id` int(11) NOT NULL,
+  `company_id` int(11) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `parent_type` enum('sales','purchase','receipt','payment','journal','contra','credit_note','debit_note') NOT NULL,
+  `numbering_type` enum('auto','manual') DEFAULT 'auto',
+  `prefix` varchar(20) DEFAULT '',
+  `suffix` varchar(20) DEFAULT '',
+  `zero_padding` tinyint(3) UNSIGNED DEFAULT 5,
+  `restart_frequency` enum('never','yearly','monthly') DEFAULT 'yearly',
+  `last_number` int(10) UNSIGNED DEFAULT 0,
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `voucher_types`
+--
+
+INSERT INTO `voucher_types` (`id`, `company_id`, `name`, `parent_type`, `numbering_type`, `prefix`, `suffix`, `zero_padding`, `restart_frequency`, `last_number`, `is_active`, `created_at`) VALUES
+(1, 1, 'B2B Corporate Sales Invoice', 'sales', 'auto', 'INV/B2B/', '', 5, 'yearly', 0, 1, '2026-08-18 09:05:37'),
+(2, 1, 'Retail POS Invoice', 'sales', 'auto', 'POS/', '', 4, 'monthly', 0, 1, '2026-08-18 09:05:37'),
+(3, 1, 'Direct Bank Receipt', 'receipt', 'auto', 'BRV/', '', 5, 'yearly', 0, 1, '2026-08-18 09:05:37'),
+(4, 1, 'Vendor Payment Voucher', 'payment', 'auto', 'PV/', '', 5, 'yearly', 0, 1, '2026-08-18 09:05:37'),
+(5, 1, 'General Adjusting Journal', 'journal', 'auto', 'JV/', '', 5, 'yearly', 0, 1, '2026-08-18 09:05:37'),
+(6, 1, 'B2B Corporate Sales Invoice', 'sales', 'auto', 'INV/B2B/', '', 5, 'yearly', 0, 1, '2026-08-18 09:05:53'),
+(7, 1, 'Retail POS Invoice', 'sales', 'auto', 'POS/', '', 4, 'monthly', 0, 1, '2026-08-18 09:05:53'),
+(8, 1, 'Direct Bank Receipt', 'receipt', 'auto', 'BRV/', '', 5, 'yearly', 0, 1, '2026-08-18 09:05:53'),
+(9, 1, 'Vendor Payment Voucher', 'payment', 'auto', 'PV/', '', 5, 'yearly', 0, 1, '2026-08-18 09:05:53'),
+(10, 1, 'General Adjusting Journal', 'journal', 'auto', 'JV/', '', 5, 'yearly', 0, 1, '2026-08-18 09:05:53'),
+(11, 1, 'B2B Corporate Sales Invoice', 'sales', 'auto', 'INV/B2B/', '', 5, 'yearly', 0, 1, '2026-08-18 09:06:08'),
+(12, 1, 'Retail POS Invoice', 'sales', 'auto', 'POS/', '', 4, 'monthly', 0, 1, '2026-08-18 09:06:08'),
+(13, 1, 'Direct Bank Receipt', 'receipt', 'auto', 'BRV/', '', 5, 'yearly', 0, 1, '2026-08-18 09:06:08'),
+(14, 1, 'Vendor Payment Voucher', 'payment', 'auto', 'PV/', '', 5, 'yearly', 0, 1, '2026-08-18 09:06:08'),
+(15, 1, 'General Adjusting Journal', 'journal', 'auto', 'JV/', '', 5, 'yearly', 0, 1, '2026-08-18 09:06:08');
+
+-- --------------------------------------------------------
+
+--
+-- Stand-in structure for view `vw_job_cost_summary`
+-- (See below for the actual view)
+--
+CREATE TABLE `vw_job_cost_summary` (
+`wo_id` int(10) unsigned
+,`company_id` int(10) unsigned
+,`wo_number` varchar(30)
+,`finished_item_id` int(10) unsigned
+,`finished_item_code` varchar(50)
+,`finished_item_name` varchar(200)
+,`material_cost` decimal(65,22)
+,`overhead_cost` decimal(5,4)
+,`total_cost` decimal(65,22)
+,`unit_cost` decimal(44,4)
+,`cost_per_unit` decimal(44,4)
+);
 
 -- --------------------------------------------------------
 
@@ -1776,6 +2653,13 @@ CREATE TABLE `warehouses` (
   `address` text DEFAULT NULL,
   `is_active` tinyint(1) DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `warehouses`
+--
+
+INSERT INTO `warehouses` (`id`, `company_id`, `branch_id`, `name`, `code`, `address`, `is_active`) VALUES
+(1, 1, NULL, 'Main Warehouse', 'WH-001', NULL, 1);
 
 -- --------------------------------------------------------
 
@@ -1852,6 +2736,15 @@ CREATE TABLE `work_orders` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- --------------------------------------------------------
+
+--
+-- Structure for view `vw_job_cost_summary`
+--
+DROP TABLE IF EXISTS `vw_job_cost_summary`;
+
+CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `vw_job_cost_summary`  AS SELECT `wo`.`id` AS `wo_id`, `wo`.`company_id` AS `company_id`, `wo`.`wo_number` AS `wo_number`, `b`.`finished_item_id` AS `finished_item_id`, `fi`.`code` AS `finished_item_code`, `fi`.`name` AS `finished_item_name`, coalesce(sum(`bi`.`qty` * (1 + `bi`.`waste_pct` / 100) * `i`.`purchase_price` * (`wo`.`qty_planned` / greatest(`b`.`qty_produced`,1))),0) AS `material_cost`, 0.0000 AS `overhead_cost`, coalesce(sum(`bi`.`qty` * (1 + `bi`.`waste_pct` / 100) * `i`.`purchase_price` * (`wo`.`qty_planned` / greatest(`b`.`qty_produced`,1))),0) AS `total_cost`, round(coalesce(sum(`bi`.`qty` * (1 + `bi`.`waste_pct` / 100) * `i`.`purchase_price` * (`wo`.`qty_planned` / greatest(`b`.`qty_produced`,1))),0) / greatest(`wo`.`qty_planned`,1),4) AS `unit_cost`, round(coalesce(sum(`bi`.`qty` * (1 + `bi`.`waste_pct` / 100) * `i`.`purchase_price` * (`wo`.`qty_planned` / greatest(`b`.`qty_produced`,1))),0) / greatest(`wo`.`qty_planned`,1),4) AS `cost_per_unit` FROM ((((`work_orders` `wo` join `bom_headers` `b` on(`b`.`id` = `wo`.`bom_id`)) join `items` `fi` on(`fi`.`id` = `b`.`finished_item_id`)) left join `bom_items` `bi` on(`bi`.`bom_id` = `b`.`id`)) left join `items` `i` on(`i`.`id` = `bi`.`item_id`)) GROUP BY `wo`.`id`, `wo`.`company_id`, `wo`.`wo_number`, `b`.`finished_item_id`, `fi`.`code`, `fi`.`name`, `wo`.`qty_planned` ;
+
 --
 -- Indexes for dumped tables
 --
@@ -1862,6 +2755,14 @@ CREATE TABLE `work_orders` (
 ALTER TABLE `account_types`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `code` (`code`);
+
+--
+-- Indexes for table `api_keys`
+--
+ALTER TABLE `api_keys`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `api_key` (`api_key`),
+  ADD KEY `company_id` (`company_id`);
 
 --
 -- Indexes for table `asset_categories`
@@ -2030,6 +2931,27 @@ ALTER TABLE `currencies`
   ADD UNIQUE KEY `uq_currency_code` (`company_id`,`code`);
 
 --
+-- Indexes for table `debit_notes`
+--
+ALTER TABLE `debit_notes`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `company_id` (`company_id`),
+  ADD KEY `purchase_invoice_id` (`purchase_invoice_id`),
+  ADD KEY `journal_entry_id` (`journal_entry_id`),
+  ADD KEY `idx_debit_note_number` (`debit_note_number`),
+  ADD KEY `idx_date` (`debit_note_date`),
+  ADD KEY `idx_supplier` (`supplier_id`),
+  ADD KEY `idx_status` (`status`);
+
+--
+-- Indexes for table `debit_note_items`
+--
+ALTER TABLE `debit_note_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `item_id` (`item_id`),
+  ADD KEY `idx_debit_note` (`debit_note_id`);
+
+--
 -- Indexes for table `departments`
 --
 ALTER TABLE `departments`
@@ -2084,6 +3006,16 @@ ALTER TABLE `exchange_rates`
   ADD KEY `to_currency` (`to_currency`);
 
 --
+-- Indexes for table `e_invoices`
+--
+ALTER TABLE `e_invoices`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `company_id` (`company_id`),
+  ADD KEY `idx_irn` (`irn`),
+  ADD KEY `idx_status` (`status`),
+  ADD KEY `idx_invoice` (`invoice_id`);
+
+--
 -- Indexes for table `fiscal_years`
 --
 ALTER TABLE `fiscal_years`
@@ -2100,11 +3032,66 @@ ALTER TABLE `fixed_assets`
   ADD KEY `category_id` (`category_id`);
 
 --
+-- Indexes for table `forex_transactions`
+--
+ALTER TABLE `forex_transactions`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `goods_receipts`
+--
+ALTER TABLE `goods_receipts`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `company_id` (`company_id`),
+  ADD KEY `po_id` (`po_id`),
+  ADD KEY `warehouse_id` (`warehouse_id`),
+  ADD KEY `idx_grn_number` (`grn_number`),
+  ADD KEY `idx_grn_date` (`grn_date`),
+  ADD KEY `idx_supplier` (`supplier_id`);
+
+--
+-- Indexes for table `goods_receipt_items`
+--
+ALTER TABLE `goods_receipt_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `unit_id` (`unit_id`),
+  ADD KEY `tax_category_id` (`tax_category_id`),
+  ADD KEY `idx_grn` (`grn_id`),
+  ADD KEY `idx_item` (`item_id`);
+
+--
+-- Indexes for table `group_companies`
+--
+ALTER TABLE `group_companies`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `gstr3b_returns`
+--
+ALTER TABLE `gstr3b_returns`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_gstr3b` (`company_id`,`month_year`);
+
+--
+-- Indexes for table `gst_rates`
+--
+ALTER TABLE `gst_rates`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_gst_rate` (`company_id`,`hsn_code`);
+
+--
 -- Indexes for table `gst_returns`
 --
 ALTER TABLE `gst_returns`
   ADD PRIMARY KEY (`id`),
   ADD KEY `company_id` (`company_id`);
+
+--
+-- Indexes for table `gst_settings`
+--
+ALTER TABLE `gst_settings`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_company` (`company_id`);
 
 --
 -- Indexes for table `hsn_codes`
@@ -2230,7 +3217,8 @@ ALTER TABLE `journal_entries`
   ADD KEY `idx_je_company_date` (`company_id`,`entry_date`),
   ADD KEY `idx_je_status` (`status`),
   ADD KEY `idx_je_voucher_type` (`voucher_type`),
-  ADD KEY `scenario_id` (`scenario_id`);
+  ADD KEY `scenario_id` (`scenario_id`),
+  ADD KEY `idx_party` (`party_id`);
 
 --
 -- Indexes for table `journal_lines`
@@ -2239,7 +3227,8 @@ ALTER TABLE `journal_lines`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_jl_account` (`account_id`),
   ADD KEY `idx_jl_entry` (`journal_entry_id`),
-  ADD KEY `cost_centre_id` (`cost_centre_id`);
+  ADD KEY `cost_centre_id` (`cost_centre_id`),
+  ADD KEY `idx_jl_party` (`party_id`);
 
 --
 -- Indexes for table `languages`
@@ -2335,6 +3324,73 @@ ALTER TABLE `price_list_items`
   ADD KEY `price_list_id` (`price_list_id`);
 
 --
+-- Indexes for table `projects`
+--
+ALTER TABLE `projects`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `purchase_invoices`
+--
+ALTER TABLE `purchase_invoices`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `company_id` (`company_id`),
+  ADD KEY `po_id` (`po_id`),
+  ADD KEY `grn_id` (`grn_id`),
+  ADD KEY `journal_entry_id` (`journal_entry_id`),
+  ADD KEY `idx_invoice_number` (`invoice_number`),
+  ADD KEY `idx_invoice_date` (`invoice_date`),
+  ADD KEY `idx_supplier` (`supplier_id`),
+  ADD KEY `idx_status` (`status`);
+
+--
+-- Indexes for table `purchase_invoice_items`
+--
+ALTER TABLE `purchase_invoice_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `unit_id` (`unit_id`),
+  ADD KEY `tax_category_id` (`tax_category_id`),
+  ADD KEY `idx_invoice` (`purchase_invoice_id`),
+  ADD KEY `idx_item` (`item_id`);
+
+--
+-- Indexes for table `purchase_orders`
+--
+ALTER TABLE `purchase_orders`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `company_id` (`company_id`),
+  ADD KEY `idx_po_number` (`po_number`),
+  ADD KEY `idx_supplier` (`supplier_id`),
+  ADD KEY `idx_status` (`status`);
+
+--
+-- Indexes for table `purchase_order_items`
+--
+ALTER TABLE `purchase_order_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `po_id` (`po_id`),
+  ADD KEY `item_id` (`item_id`);
+
+--
+-- Indexes for table `purchase_payments`
+--
+ALTER TABLE `purchase_payments`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `company_id` (`company_id`),
+  ADD KEY `journal_entry_id` (`journal_entry_id`),
+  ADD KEY `idx_invoice` (`purchase_invoice_id`);
+
+--
+-- Indexes for table `reorder_rules`
+--
+ALTER TABLE `reorder_rules`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_reorder` (`company_id`,`item_id`,`warehouse_id`),
+  ADD KEY `item_id` (`item_id`),
+  ADD KEY `supplier_id` (`supplier_id`),
+  ADD KEY `warehouse_id` (`warehouse_id`);
+
+--
 -- Indexes for table `roles`
 --
 ALTER TABLE `roles`
@@ -2363,6 +3419,21 @@ ALTER TABLE `salary_structure_components`
   ADD PRIMARY KEY (`id`),
   ADD KEY `salary_structure_id` (`salary_structure_id`),
   ADD KEY `component_id` (`component_id`);
+
+--
+-- Indexes for table `sales_returns`
+--
+ALTER TABLE `sales_returns`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_company_date` (`company_id`,`return_date`),
+  ADD KEY `idx_party` (`party_id`);
+
+--
+-- Indexes for table `sales_return_lines`
+--
+ALTER TABLE `sales_return_lines`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_return` (`return_id`);
 
 --
 -- Indexes for table `scenarios`
@@ -2449,6 +3520,13 @@ ALTER TABLE `tax_rates`
   ADD KEY `account_id` (`account_id`);
 
 --
+-- Indexes for table `tds_sections`
+--
+ALTER TABLE `tds_sections`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `code` (`code`);
+
+--
 -- Indexes for table `tds_slabs`
 --
 ALTER TABLE `tds_slabs`
@@ -2482,11 +3560,23 @@ ALTER TABLE `user_permissions`
   ADD KEY `idx_user` (`user_id`);
 
 --
+-- Indexes for table `vendor_tds`
+--
+ALTER TABLE `vendor_tds`
+  ADD PRIMARY KEY (`id`);
+
+--
 -- Indexes for table `voucher_sequences`
 --
 ALTER TABLE `voucher_sequences`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uq_seq` (`company_id`,`branch_id`,`voucher_type`);
+
+--
+-- Indexes for table `voucher_types`
+--
+ALTER TABLE `voucher_types`
+  ADD PRIMARY KEY (`id`);
 
 --
 -- Indexes for table `warehouses`
@@ -2536,6 +3626,12 @@ ALTER TABLE `work_orders`
 --
 ALTER TABLE `account_types`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+
+--
+-- AUTO_INCREMENT for table `api_keys`
+--
+ALTER TABLE `api_keys`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `asset_categories`
@@ -2601,7 +3697,7 @@ ALTER TABLE `bom_items`
 -- AUTO_INCREMENT for table `branches`
 --
 ALTER TABLE `branches`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `budgets`
@@ -2619,19 +3715,19 @@ ALTER TABLE `budget_lines`
 -- AUTO_INCREMENT for table `chart_of_accounts`
 --
 ALTER TABLE `chart_of_accounts`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=97;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=169;
 
 --
 -- AUTO_INCREMENT for table `cheques`
 --
 ALTER TABLE `cheques`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `companies`
 --
 ALTER TABLE `companies`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `cost_centres`
@@ -2655,25 +3751,37 @@ ALTER TABLE `credit_note_items`
 -- AUTO_INCREMENT for table `currencies`
 --
 ALTER TABLE `currencies`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18;
+
+--
+-- AUTO_INCREMENT for table `debit_notes`
+--
+ALTER TABLE `debit_notes`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `debit_note_items`
+--
+ALTER TABLE `debit_note_items`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `departments`
 --
 ALTER TABLE `departments`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `designations`
 --
 ALTER TABLE `designations`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `employees`
 --
 ALTER TABLE `employees`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `employee_salary_overrides`
@@ -2694,6 +3802,12 @@ ALTER TABLE `exchange_rates`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `e_invoices`
+--
+ALTER TABLE `e_invoices`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `fiscal_years`
 --
 ALTER TABLE `fiscal_years`
@@ -2703,13 +3817,55 @@ ALTER TABLE `fiscal_years`
 -- AUTO_INCREMENT for table `fixed_assets`
 --
 ALTER TABLE `fixed_assets`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `forex_transactions`
+--
+ALTER TABLE `forex_transactions`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `goods_receipts`
+--
+ALTER TABLE `goods_receipts`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `goods_receipt_items`
+--
+ALTER TABLE `goods_receipt_items`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `group_companies`
+--
+ALTER TABLE `group_companies`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `gstr3b_returns`
+--
+ALTER TABLE `gstr3b_returns`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `gst_rates`
+--
+ALTER TABLE `gst_rates`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `gst_returns`
 --
 ALTER TABLE `gst_returns`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `gst_settings`
+--
+ALTER TABLE `gst_settings`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `hsn_codes`
@@ -2763,7 +3919,7 @@ ALTER TABLE `invoice_templates`
 -- AUTO_INCREMENT for table `items`
 --
 ALTER TABLE `items`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `item_batches`
@@ -2775,19 +3931,19 @@ ALTER TABLE `item_batches`
 -- AUTO_INCREMENT for table `item_categories`
 --
 ALTER TABLE `item_categories`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `journal_entries`
 --
 ALTER TABLE `journal_entries`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
 
 --
 -- AUTO_INCREMENT for table `journal_lines`
 --
 ALTER TABLE `journal_lines`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=54;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=64;
 
 --
 -- AUTO_INCREMENT for table `languages`
@@ -2805,13 +3961,13 @@ ALTER TABLE `leave_applications`
 -- AUTO_INCREMENT for table `leave_types`
 --
 ALTER TABLE `leave_types`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `parties`
 --
 ALTER TABLE `parties`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
 
 --
 -- AUTO_INCREMENT for table `party_addresses`
@@ -2856,6 +4012,48 @@ ALTER TABLE `price_list_items`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `projects`
+--
+ALTER TABLE `projects`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+
+--
+-- AUTO_INCREMENT for table `purchase_invoices`
+--
+ALTER TABLE `purchase_invoices`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `purchase_invoice_items`
+--
+ALTER TABLE `purchase_invoice_items`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+--
+-- AUTO_INCREMENT for table `purchase_orders`
+--
+ALTER TABLE `purchase_orders`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `purchase_order_items`
+--
+ALTER TABLE `purchase_order_items`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=42;
+
+--
+-- AUTO_INCREMENT for table `purchase_payments`
+--
+ALTER TABLE `purchase_payments`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `reorder_rules`
+--
+ALTER TABLE `reorder_rules`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+
+--
 -- AUTO_INCREMENT for table `roles`
 --
 ALTER TABLE `roles`
@@ -2865,7 +4063,7 @@ ALTER TABLE `roles`
 -- AUTO_INCREMENT for table `salary_components`
 --
 ALTER TABLE `salary_components`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=29;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
 
 --
 -- AUTO_INCREMENT for table `salary_structures`
@@ -2877,6 +4075,18 @@ ALTER TABLE `salary_structures`
 -- AUTO_INCREMENT for table `salary_structure_components`
 --
 ALTER TABLE `salary_structure_components`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `sales_returns`
+--
+ALTER TABLE `sales_returns`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `sales_return_lines`
+--
+ALTER TABLE `sales_return_lines`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
@@ -2940,16 +4150,22 @@ ALTER TABLE `tax_rates`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `tds_sections`
+--
+ALTER TABLE `tds_sections`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+
+--
 -- AUTO_INCREMENT for table `tds_slabs`
 --
 ALTER TABLE `tds_slabs`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `units`
 --
 ALTER TABLE `units`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `users`
@@ -2964,16 +4180,28 @@ ALTER TABLE `user_permissions`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `vendor_tds`
+--
+ALTER TABLE `vendor_tds`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `voucher_sequences`
 --
 ALTER TABLE `voucher_sequences`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+--
+-- AUTO_INCREMENT for table `voucher_types`
+--
+ALTER TABLE `voucher_types`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
 
 --
 -- AUTO_INCREMENT for table `warehouses`
 --
 ALTER TABLE `warehouses`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `whatsapp_config`
@@ -3002,6 +4230,12 @@ ALTER TABLE `work_orders`
 --
 -- Constraints for dumped tables
 --
+
+--
+-- Constraints for table `api_keys`
+--
+ALTER TABLE `api_keys`
+  ADD CONSTRAINT `api_keys_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `asset_categories`
@@ -3140,6 +4374,22 @@ ALTER TABLE `currencies`
   ADD CONSTRAINT `currencies_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`) ON DELETE CASCADE;
 
 --
+-- Constraints for table `debit_notes`
+--
+ALTER TABLE `debit_notes`
+  ADD CONSTRAINT `debit_notes_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`),
+  ADD CONSTRAINT `debit_notes_ibfk_2` FOREIGN KEY (`supplier_id`) REFERENCES `parties` (`id`),
+  ADD CONSTRAINT `debit_notes_ibfk_3` FOREIGN KEY (`purchase_invoice_id`) REFERENCES `purchase_invoices` (`id`),
+  ADD CONSTRAINT `debit_notes_ibfk_4` FOREIGN KEY (`journal_entry_id`) REFERENCES `journal_entries` (`id`);
+
+--
+-- Constraints for table `debit_note_items`
+--
+ALTER TABLE `debit_note_items`
+  ADD CONSTRAINT `debit_note_items_ibfk_1` FOREIGN KEY (`debit_note_id`) REFERENCES `debit_notes` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `debit_note_items_ibfk_2` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`);
+
+--
 -- Constraints for table `departments`
 --
 ALTER TABLE `departments`
@@ -3183,6 +4433,13 @@ ALTER TABLE `exchange_rates`
   ADD CONSTRAINT `exchange_rates_ibfk_3` FOREIGN KEY (`to_currency`) REFERENCES `currencies` (`id`);
 
 --
+-- Constraints for table `e_invoices`
+--
+ALTER TABLE `e_invoices`
+  ADD CONSTRAINT `e_invoices_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`),
+  ADD CONSTRAINT `e_invoices_ibfk_2` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`id`);
+
+--
 -- Constraints for table `fiscal_years`
 --
 ALTER TABLE `fiscal_years`
@@ -3197,10 +4454,46 @@ ALTER TABLE `fixed_assets`
   ADD CONSTRAINT `fixed_assets_ibfk_3` FOREIGN KEY (`category_id`) REFERENCES `asset_categories` (`id`);
 
 --
+-- Constraints for table `goods_receipts`
+--
+ALTER TABLE `goods_receipts`
+  ADD CONSTRAINT `goods_receipts_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`),
+  ADD CONSTRAINT `goods_receipts_ibfk_2` FOREIGN KEY (`supplier_id`) REFERENCES `parties` (`id`),
+  ADD CONSTRAINT `goods_receipts_ibfk_3` FOREIGN KEY (`po_id`) REFERENCES `purchase_orders` (`id`),
+  ADD CONSTRAINT `goods_receipts_ibfk_4` FOREIGN KEY (`warehouse_id`) REFERENCES `warehouses` (`id`);
+
+--
+-- Constraints for table `goods_receipt_items`
+--
+ALTER TABLE `goods_receipt_items`
+  ADD CONSTRAINT `goods_receipt_items_ibfk_1` FOREIGN KEY (`grn_id`) REFERENCES `goods_receipts` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `goods_receipt_items_ibfk_2` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`),
+  ADD CONSTRAINT `goods_receipt_items_ibfk_3` FOREIGN KEY (`unit_id`) REFERENCES `units` (`id`),
+  ADD CONSTRAINT `goods_receipt_items_ibfk_4` FOREIGN KEY (`tax_category_id`) REFERENCES `tax_categories` (`id`);
+
+--
+-- Constraints for table `gstr3b_returns`
+--
+ALTER TABLE `gstr3b_returns`
+  ADD CONSTRAINT `gstr3b_returns_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`);
+
+--
+-- Constraints for table `gst_rates`
+--
+ALTER TABLE `gst_rates`
+  ADD CONSTRAINT `gst_rates_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`);
+
+--
 -- Constraints for table `gst_returns`
 --
 ALTER TABLE `gst_returns`
   ADD CONSTRAINT `gst_returns_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`);
+
+--
+-- Constraints for table `gst_settings`
+--
+ALTER TABLE `gst_settings`
+  ADD CONSTRAINT `gst_settings_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`);
 
 --
 -- Constraints for table `hsn_codes`
@@ -3367,6 +4660,56 @@ ALTER TABLE `price_lists`
 --
 ALTER TABLE `price_list_items`
   ADD CONSTRAINT `price_list_items_ibfk_1` FOREIGN KEY (`price_list_id`) REFERENCES `price_lists` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `purchase_invoices`
+--
+ALTER TABLE `purchase_invoices`
+  ADD CONSTRAINT `purchase_invoices_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`),
+  ADD CONSTRAINT `purchase_invoices_ibfk_2` FOREIGN KEY (`supplier_id`) REFERENCES `parties` (`id`),
+  ADD CONSTRAINT `purchase_invoices_ibfk_3` FOREIGN KEY (`po_id`) REFERENCES `purchase_orders` (`id`),
+  ADD CONSTRAINT `purchase_invoices_ibfk_4` FOREIGN KEY (`grn_id`) REFERENCES `goods_receipts` (`id`),
+  ADD CONSTRAINT `purchase_invoices_ibfk_5` FOREIGN KEY (`journal_entry_id`) REFERENCES `journal_entries` (`id`);
+
+--
+-- Constraints for table `purchase_invoice_items`
+--
+ALTER TABLE `purchase_invoice_items`
+  ADD CONSTRAINT `purchase_invoice_items_ibfk_1` FOREIGN KEY (`purchase_invoice_id`) REFERENCES `purchase_invoices` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `purchase_invoice_items_ibfk_2` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`),
+  ADD CONSTRAINT `purchase_invoice_items_ibfk_3` FOREIGN KEY (`unit_id`) REFERENCES `units` (`id`),
+  ADD CONSTRAINT `purchase_invoice_items_ibfk_4` FOREIGN KEY (`tax_category_id`) REFERENCES `tax_categories` (`id`);
+
+--
+-- Constraints for table `purchase_orders`
+--
+ALTER TABLE `purchase_orders`
+  ADD CONSTRAINT `purchase_orders_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`),
+  ADD CONSTRAINT `purchase_orders_ibfk_2` FOREIGN KEY (`supplier_id`) REFERENCES `parties` (`id`);
+
+--
+-- Constraints for table `purchase_order_items`
+--
+ALTER TABLE `purchase_order_items`
+  ADD CONSTRAINT `purchase_order_items_ibfk_1` FOREIGN KEY (`po_id`) REFERENCES `purchase_orders` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `purchase_order_items_ibfk_2` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`);
+
+--
+-- Constraints for table `purchase_payments`
+--
+ALTER TABLE `purchase_payments`
+  ADD CONSTRAINT `purchase_payments_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`),
+  ADD CONSTRAINT `purchase_payments_ibfk_2` FOREIGN KEY (`purchase_invoice_id`) REFERENCES `purchase_invoices` (`id`),
+  ADD CONSTRAINT `purchase_payments_ibfk_3` FOREIGN KEY (`journal_entry_id`) REFERENCES `journal_entries` (`id`);
+
+--
+-- Constraints for table `reorder_rules`
+--
+ALTER TABLE `reorder_rules`
+  ADD CONSTRAINT `reorder_rules_ibfk_1` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`),
+  ADD CONSTRAINT `reorder_rules_ibfk_2` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`),
+  ADD CONSTRAINT `reorder_rules_ibfk_3` FOREIGN KEY (`supplier_id`) REFERENCES `parties` (`id`),
+  ADD CONSTRAINT `reorder_rules_ibfk_4` FOREIGN KEY (`warehouse_id`) REFERENCES `warehouses` (`id`);
 
 --
 -- Constraints for table `salary_components`
