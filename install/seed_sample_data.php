@@ -238,24 +238,31 @@ try {
 
     $log[] = "✅ Tally ERP Feature Masters (Custom Voucher Types, TDS Sections, Projects, Group Company) seeded.";
 
-    // -----------------------------------------------------------------
     // 7. SEED HR & PAYROLL MODULE DATA
-    // -----------------------------------------------------------------
-    $pdo->exec("INSERT INTO departments (company_id, name, description)
-        VALUES 
-        (1, 'Software Engineering', 'Software & Solution Development'),
-        (1, 'Finance & Accounting', 'Accounts, Audit & Statutory Tax Compliance'),
-        (1, 'Human Resources', 'Talent Acquisition & People Ops')
-        ON DUPLICATE KEY UPDATE name=VALUES(name);
-    ");
+    $deptsToSeed = [
+        ['Software Engineering', 'Software & Solution Development'],
+        ['Finance & Accounting', 'Accounts, Audit & Statutory Tax Compliance'],
+        ['Human Resources', 'Talent Acquisition & People Ops']
+    ];
+    foreach ($deptsToSeed as $d) {
+        $exists = $pdo->query("SELECT id FROM departments WHERE company_id=1 AND name=" . $pdo->quote($d[0]))->fetchColumn();
+        if (!$exists) {
+            $pdo->prepare("INSERT INTO departments (company_id, name, description) VALUES (1, ?, ?)")->execute($d);
+        }
+    }
 
-    $pdo->exec("INSERT INTO designations (company_id, name)
-        VALUES 
-        (1, 'Senior Software Engineer'),
-        (1, 'Chief Accountant'),
-        (1, 'HR Manager')
-        ON DUPLICATE KEY UPDATE name=VALUES(name);
-    ");
+    $desigsToSeed = [
+        ['Senior Software Engineer', 'Software Engineering'],
+        ['Chief Accountant', 'Finance & Accounting'],
+        ['HR Manager', 'Human Resources']
+    ];
+    foreach ($desigsToSeed as $ds) {
+        $exists = $pdo->query("SELECT id FROM designations WHERE company_id=1 AND name=" . $pdo->quote($ds[0]))->fetchColumn();
+        if (!$exists) {
+            $deptId = $pdo->query("SELECT id FROM departments WHERE company_id=1 AND name=" . $pdo->quote($ds[1]))->fetchColumn() ?: null;
+            $pdo->prepare("INSERT INTO designations (company_id, name, department_id) VALUES (1, ?, ?)")->execute([$ds[0], $deptId]);
+        }
+    }
 
     $employees = [
         [1, 'EMP001', 'Rahim Ahmed', 'rahim@apextech.com', '+880-1710-100200', '2023-01-15', 'full_time', 1],

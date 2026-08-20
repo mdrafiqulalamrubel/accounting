@@ -176,8 +176,10 @@ include BASE_PATH . 'templates/header.php';
     </div>
 </div>
 
-<script>
-const vtModal = new bootstrap.Modal(document.getElementById('vtModal'));
+let vtModal;
+document.addEventListener('DOMContentLoaded', () => {
+    vtModal = new bootstrap.Modal(document.getElementById('vtModal'));
+});
 
 function openModal(id, data=null) {
     document.getElementById('vtId').value       = id || 0;

@@ -132,8 +132,10 @@ include BASE_PATH . 'templates/header.php';
     </div>
 </div>
 
-<script>
-const tdsModal = new bootstrap.Modal(document.getElementById('tdsModal'));
+let tdsModal;
+document.addEventListener('DOMContentLoaded', () => {
+    tdsModal = new bootstrap.Modal(document.getElementById('tdsModal'));
+});
 
 function openModal(id, data=null) {
     document.getElementById('tdsId').value    = id || 0;

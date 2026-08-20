@@ -718,6 +718,7 @@ CREATE TABLE `departments` (
 
 INSERT INTO `departments` (`id`, `company_id`, `name`, `description`) VALUES
 (1, 1, 'Engineering & IT', NULL),
+<<<<<<< HEAD
 (2, 1, 'Engineering & IT', NULL),
 (3, 1, 'Software Engineering', 'Software & Solution Development'),
 (4, 1, 'Finance & Accounting', 'Accounts, Audit & Statutory Tax Compliance'),
@@ -728,6 +729,11 @@ INSERT INTO `departments` (`id`, `company_id`, `name`, `description`) VALUES
 (9, 1, 'Software Engineering', 'Software & Solution Development'),
 (10, 1, 'Finance & Accounting', 'Accounts, Audit & Statutory Tax Compliance'),
 (11, 1, 'Human Resources', 'Talent Acquisition & People Ops');
+=======
+(3, 1, 'Software Engineering', 'Software & Solution Development'),
+(4, 1, 'Finance & Accounting', 'Accounts, Audit & Statutory Tax Compliance'),
+(5, 1, 'Human Resources', 'Talent Acquisition & People Ops');
+>>>>>>> a53382d (3rd commit)
 
 -- --------------------------------------------------------
 
@@ -748,6 +754,7 @@ CREATE TABLE `designations` (
 --
 
 INSERT INTO `designations` (`id`, `company_id`, `department_id`, `name`, `grade`) VALUES
+<<<<<<< HEAD
 (1, 1, NULL, 'Senior Accountant', NULL),
 (2, 1, NULL, 'Senior Accountant', NULL),
 (3, 1, NULL, 'Senior Software Engineer', NULL),
@@ -759,6 +766,12 @@ INSERT INTO `designations` (`id`, `company_id`, `department_id`, `name`, `grade`
 (9, 1, NULL, 'Senior Software Engineer', NULL),
 (10, 1, NULL, 'Chief Accountant', NULL),
 (11, 1, NULL, 'HR Manager', NULL);
+=======
+(1, 1, 4, 'Senior Accountant', NULL),
+(3, 1, 3, 'Senior Software Engineer', NULL),
+(4, 1, 4, 'Chief Accountant', NULL),
+(5, 1, 5, 'HR Manager', NULL);
+>>>>>>> a53382d (3rd commit)
 
 -- --------------------------------------------------------
 
@@ -806,7 +819,11 @@ CREATE TABLE `employees` (
 INSERT INTO `employees` (`id`, `company_id`, `branch_id`, `department_id`, `designation_id`, `employee_code`, `name`, `father_name`, `dob`, `gender`, `marital_status`, `email`, `phone`, `address`, `join_date`, `leave_date`, `employment_type`, `pan`, `aadhaar`, `pf_number`, `esi_number`, `uan`, `bank_name`, `bank_account_no`, `bank_ifsc`, `salary_structure_id`, `cost_centre_id`, `account_id`, `is_active`, `created_at`) VALUES
 (1, 1, NULL, NULL, NULL, 'EMP0001', 'John Doe', 'Richard Doe', '1990-05-15', 'male', 'married', 'john.doe@company.com', '9876543210', '123 Main Street', '2023-01-01', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 08:35:48'),
 (2, 1, NULL, 1, 1, 'EMP3406', 'Sarah Connor', 'James Connor', '1992-08-20', 'female', 'single', 'sarah.emp3406@example.com', '9988770000', '456 Innovation Park', '2026-08-18', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 08:40:03'),
+<<<<<<< HEAD
 (3, 1, NULL, 2, 2, 'EMP4309', 'Sarah Connor', 'James Connor', '1992-08-20', 'female', 'single', 'sarah.emp4309@example.com', '9988770000', '456 Innovation Park', '2026-08-18', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 08:40:18'),
+=======
+(3, 1, NULL, 1, 1, 'EMP4309', 'Sarah Connor', 'James Connor', '1992-08-20', 'female', 'single', 'sarah.emp4309@example.com', '9988770000', '456 Innovation Park', '2026-08-18', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 08:40:18'),
+>>>>>>> a53382d (3rd commit)
 (4, 1, NULL, NULL, NULL, 'EMP001', 'Rahim Ahmed', NULL, NULL, NULL, NULL, 'rahim@apextech.com', '+880-1710-100200', NULL, '2023-01-15', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 09:05:38'),
 (5, 1, NULL, NULL, NULL, 'EMP002', 'Fatema Begum', NULL, NULL, NULL, NULL, 'fatema@apextech.com', '+880-1810-200300', NULL, '2023-06-01', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 09:05:38'),
 (6, 1, NULL, NULL, NULL, 'EMP003', 'Tanvir Hossain', NULL, NULL, NULL, NULL, 'tanvir@apextech.com', '+880-1910-300400', NULL, '2024-02-01', NULL, 'full_time', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-08-18 09:05:38');

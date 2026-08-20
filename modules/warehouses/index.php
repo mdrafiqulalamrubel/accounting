@@ -192,8 +192,10 @@ include '../../templates/header.php';
     </div>
 </div>
 
-<script>
-const whModal = new bootstrap.Modal(document.getElementById('whModal'));
+let whModal;
+document.addEventListener('DOMContentLoaded', () => {
+    whModal = new bootstrap.Modal(document.getElementById('whModal'));
+});
 
 function editWh(id) {
     fetch('index.php', {

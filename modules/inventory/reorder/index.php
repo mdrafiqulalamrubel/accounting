@@ -460,8 +460,10 @@ include '../../../templates/header.php';
     </div>
 </div>
 
-<script>
-const ruleModal = new bootstrap.Modal(document.getElementById('ruleModal'));
+let ruleModal;
+document.addEventListener('DOMContentLoaded', () => {
+    ruleModal = new bootstrap.Modal(document.getElementById('ruleModal'));
+});
 
 function openRuleModal() {
     document.getElementById('rule_id').value = '';

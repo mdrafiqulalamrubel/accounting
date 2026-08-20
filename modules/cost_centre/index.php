@@ -342,12 +342,16 @@ include '../../templates/header.php';
 </div>
 
 <script>
-const CC_URL  = window.location.pathname;
-const ccModal = new bootstrap.Modal(document.getElementById('ccModal'));
-const ledModal= new bootstrap.Modal(document.getElementById('ccLedgerModal'));
+const CC_URL = window.location.pathname;
+
+// Lazy modal getters — Bootstrap JS loads in footer.php AFTER this <script> block
+function getCCModal()     { return bootstrap.Modal.getOrCreateInstance(document.getElementById('ccModal')); }
+function getLedModal()    { return bootstrap.Modal.getOrCreateInstance(document.getElementById('ccLedgerModal')); }
+
 let currentLedgerCC = null;
 
-function openCCModal(parentId = '') {
+function openCCModal(parentId) {
+    parentId = parentId || '';
     document.getElementById('ccId').value      = '';
     document.getElementById('ccCode').value    = '';
     document.getElementById('ccName').value    = '';
@@ -355,49 +359,60 @@ function openCCModal(parentId = '') {
     document.getElementById('ccType').value    = 'cost';
     document.getElementById('ccActive').value  = '1';
     document.getElementById('ccModalTitle').innerHTML = '<i class="fas fa-sitemap me-2"></i>New Cost Centre';
-    ccModal.show();
+    getCCModal().show();
 }
 
 function editCC(id) {
-    fetch(CC_URL, {method:'POST', body: new URLSearchParams({action:'get', id})})
-    .then(r=>r.json())
-    .then(cc => {
-        if (!cc || cc.ok === false) { showToast('Not found.','danger'); return; }
+    fetch(CC_URL, {method: 'POST', body: new URLSearchParams({action: 'get', id: id})})
+    .then(function(r) { return r.json(); })
+    .then(function(cc) {
+        if (!cc || cc.ok === false) { showToast('Not found.', 'danger'); return; }
         document.getElementById('ccId').value     = cc.id;
         document.getElementById('ccCode').value   = cc.code || '';
         document.getElementById('ccName').value   = cc.name;
         document.getElementById('ccParent').value = cc.parent_id || '';
         document.getElementById('ccType').value   = cc.centre_type;
         document.getElementById('ccActive').value = cc.is_active;
-        document.getElementById('ccModalTitle').innerHTML = '<i class="fas fa-edit me-2"></i>Edit: '+cc.name;
-        ccModal.show();
-    });
+        document.getElementById('ccModalTitle').innerHTML = '<i class="fas fa-edit me-2"></i>Edit: ' + cc.name;
+        getCCModal().show();
+    })
+    .catch(function() { showToast('Network error.', 'danger'); });
 }
 
 function saveCC() {
     const name = document.getElementById('ccName').value.trim();
-    if (!name) { showToast('Name is required.','warning'); return; }
-    fetch(CC_URL, {method:'POST', body: new URLSearchParams({
+    if (!name) { showToast('Name is required.', 'warning'); document.getElementById('ccName').focus(); return; }
+
+    const btn = document.querySelector('#ccModal .btn-primary');
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+
+    fetch(CC_URL, {method: 'POST', body: new URLSearchParams({
         action:      'save',
         id:          document.getElementById('ccId').value,
-        name,
+        name:        name,
         code:        document.getElementById('ccCode').value,
         parent_id:   document.getElementById('ccParent').value,
         centre_type: document.getElementById('ccType').value,
         is_active:   document.getElementById('ccActive').value,
     })})
-    .then(r=>r.json())
-    .then(res => {
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
         showToast(res.msg, res.ok ? 'success' : 'danger');
-        if (res.ok) { ccModal.hide(); setTimeout(()=>location.reload(), 700); }
-    });
+        if (res.ok) { getCCModal().hide(); setTimeout(function() { location.reload(); }, 700); }
+    })
+    .catch(function() { showToast('Network error.', 'danger'); })
+    .finally(function() { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save me-1"></i>Save'; } });
 }
 
 function deleteCC(id, name) {
-    if (!confirm('Delete cost centre "'+name+'"?')) return;
-    fetch(CC_URL, {method:'POST', body: new URLSearchParams({action:'delete', id})})
-    .then(r=>r.json())
-    .then(res => { showToast(res.msg, res.ok?'success':'danger'); if(res.ok) setTimeout(()=>location.reload(),700); });
+    if (!confirm('Delete cost centre "' + name + '"?')) return;
+    fetch(CC_URL, {method: 'POST', body: new URLSearchParams({action: 'delete', id: id})})
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+        showToast(res.msg, res.ok ? 'success' : 'danger');
+        if (res.ok) setTimeout(function() { location.reload(); }, 700);
+    })
+    .catch(function() { showToast('Network error.', 'danger'); });
 }
 
 // ── Ledger ──────────────────────────────────────────────────────────────────
@@ -405,7 +420,7 @@ function openLedger(ccId, name) {
     currentLedgerCC = ccId;
     document.getElementById('ccLedgerTitle').textContent = 'Cost Centre Ledger: ' + name;
     refreshLedger();
-    ledModal.show();
+    getLedModal().show();
 }
 
 function refreshLedger() {

@@ -7,7 +7,8 @@ require_once __DIR__ . '/Manufacturing.php';
 
 Auth::check();
 $companyId = Auth::companyId();
-$editId    = (int)($_GET['edit'] ?? 0);
+// Support both ?edit= (canonical) and ?id= (legacy) URL parameter
+$editId    = (int)($_GET['edit'] ?? $_GET['id'] ?? 0);
 $bom       = $editId ? Manufacturing::findBOM($editId, $companyId) : null;
 $pageTitle = $bom ? 'Edit BOM: '.($bom['bom_code'] ?: 'BOM-'.$bom['id']) : 'New Bill of Materials';
 
@@ -31,15 +32,30 @@ $finishedItems = array_filter($items, fn($i) => in_array($i['item_type'], ['good
 include '../../templates/header.php';
 ?>
 
+<style>
+/* BOM Form responsive overrides */
+@media (max-width: 991.98px) {
+    .bom-header-col .sticky-top { position: static !important; }
+}
+/* Hide less critical columns on small screens */
+@media (max-width: 767.98px) {
+    .bom-comp-table th.hide-sm,
+    .bom-comp-table td.hide-sm { display: none !important; }
+    .bom-comp-table { font-size: 12px; }
+    .bom-comp-table .form-select,
+    .bom-comp-table .form-control { font-size: 12px; }
+}
+</style>
+
 <div class="page-header">
     <h1><i class="fas fa-layer-group me-2 text-primary"></i><?= htmlspecialchars($pageTitle) ?></h1>
-    <a href="bom_list.php" class="btn btn-outline-secondary btn-sm">
+    <a href="<?= BASE_URL ?>modules/manufacturing/bom_list.php" class="btn btn-outline-secondary btn-sm">
         <i class="fas fa-arrow-left me-1"></i>Back to BOMs
     </a>
 </div>
 
 <div class="row g-3">
-    <div class="col-lg-4">
+    <div class="col-lg-4 bom-header-col">
         <div class="card shadow-sm sticky-top" style="top:70px">
             <div class="card-header py-2 bg-primary text-white">
                 <i class="fas fa-info-circle me-1"></i> BOM Header
@@ -127,16 +143,16 @@ include '../../templates/header.php';
                 </button>
             </div>
             <div class="table-responsive">
-                <table class="table table-sm mb-0">
+                <table class="table table-sm mb-0 bom-comp-table">
                     <thead class="table-secondary">
                         <tr>
                             <th style="width:32px">#</th>
                             <th>Raw Material / Component <span class="text-danger">*</span></th>
                             <th class="text-end" style="width:100px">Qty <span class="text-danger">*</span></th>
                             <th style="width:75px">Unit</th>
-                            <th class="text-center" style="width:80px">Waste %</th>
-                            <th class="text-center" style="width:75px">Optional</th>
-                            <th style="width:120px">Notes</th>
+                            <th class="text-center hide-sm" style="width:80px">Waste %</th>
+                            <th class="text-center hide-sm" style="width:75px">Optional</th>
+                            <th class="hide-sm" style="width:120px">Notes</th>
                             <th style="width:34px"></th>
                         </tr>
                     </thead>
@@ -172,14 +188,14 @@ include '../../templates/header.php';
                                     <?php endforeach; ?>
                                 </select>
                             </td>
-                            <td><input type="number" class="form-control form-control-sm text-center comp-waste"
+                            <td class="hide-sm"><input type="number" class="form-control form-control-sm text-center comp-waste"
                                        step="0.01" min="0" max="100"
                                        value="<?= $c['waste_pct'] ?>"></td>
-                            <td class="text-center">
+                            <td class="text-center hide-sm">
                                 <input class="form-check-input comp-optional" type="checkbox"
                                        <?= $c['is_optional'] ? 'checked' : '' ?>>
                             </td>
-                            <td><input type="text" class="form-control form-control-sm comp-notes"
+                            <td class="hide-sm"><input type="text" class="form-control form-control-sm comp-notes"
                                        value="<?= htmlspecialchars($c['notes'] ?? '') ?>"
                                        placeholder="Note"></td>
                             <td><button type="button" class="btn btn-link btn-sm p-0 text-danger"
@@ -234,7 +250,9 @@ include '../../templates/header.php';
 </div>
 
 <script>
-const EDIT_ID  = <?= $editId ?: 0 ?>;
+const BOM_FORM_URL = '<?= BASE_URL ?>modules/manufacturing/bom_form.php';
+const BOM_LIST_URL = '<?= BASE_URL ?>modules/manufacturing/bom_list.php';
+const EDIT_ID      = <?= $editId ?: 0 ?>;
 const ALL_ITEMS = <?= json_encode(array_map(fn($i) => [
     'id'            => $i['id'],
     'code'          => $i['code'],
@@ -284,14 +302,14 @@ function addComponent(data = {}) {
                 <option value="">—</option>${unitOpts}
             </select>
         </td>
-        <td><input type="number" class="form-control form-control-sm text-center comp-waste"
+        <td class="hide-sm"><input type="number" class="form-control form-control-sm text-center comp-waste"
                    step="0.01" min="0" max="100" value="${data.waste_pct || 0}"
                    oninput="updateCostPreview()"></td>
-        <td class="text-center">
+        <td class="text-center hide-sm">
             <input class="form-check-input comp-optional" type="checkbox"
                    ${data.is_optional ? 'checked' : ''}>
         </td>
-        <td><input type="text" class="form-control form-control-sm comp-notes"
+        <td class="hide-sm"><input type="text" class="form-control form-control-sm comp-notes"
                    value="${data.notes || ''}" placeholder="Note"></td>
         <td><button type="button" class="btn btn-link btn-sm p-0 text-danger"
                     onclick="removeComponent(this)"><i class="fas fa-times"></i></button></td>`;
@@ -389,7 +407,7 @@ function saveBOM() {
 
     if (components.length === 0) { showToast('Add at least one component.','warning'); return; }
 
-    fetch('bom_form.php', {
+    fetch(BOM_FORM_URL, {
         method: 'POST',
         body: new URLSearchParams({
             action:           'save_bom',
@@ -408,7 +426,7 @@ function saveBOM() {
     .then(r => r.json())
     .then(res => {
         showToast(res.msg, res.ok ? 'success' : 'danger');
-        if (res.ok) setTimeout(() => window.location.href = 'bom_list.php', 700);
+        if (res.ok) setTimeout(() => window.location.href = BOM_LIST_URL, 700);
     })
     .catch(() => showToast('Network error.','danger'));
 }

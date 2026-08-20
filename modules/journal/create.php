@@ -109,6 +109,19 @@ $pageTitle = $vInfo['label'];
 include BASE_PATH . 'templates/header.php';
 ?>
 
+<style>
+/* Journal form responsive */
+@media (max-width: 767.98px) {
+    #linesTable th.hide-sm,
+    #linesTable td.hide-sm { display: none !important; }
+    #linesTable { font-size: 12px; }
+    #linesTable .form-select,
+    #linesTable .form-control { font-size: 12px; }
+    .voucher-type-btns { display: none; }
+    .col-md-2 { margin-bottom: 8px; }
+}
+</style>
+
 <div class="page-header">
     <h1><i class="fas <?= $vInfo['icon'] ?> me-2 text-<?= $vInfo['color'] ?>"></i><?= $vInfo['label'] ?></h1>
     <div class="d-flex gap-1 flex-wrap">
@@ -231,12 +244,12 @@ include BASE_PATH . 'templates/header.php';
         <div class="table-responsive mb-3">
             <table class="table table-bordered table-sm" id="linesTable">
                 <thead class="table-dark">
-                    <tr>
-                        <th style="width:28%">Account / Ledger</th>
-                        <th style="width:22%">Party / Customer / Supplier</th>
-                        <th style="width:18%">Line Narration</th>
+                <tr>
+                        <th style="width:30%">Account / Ledger</th>
+                        <th class="hide-sm" style="width:22%">Party / Customer / Supplier</th>
+                        <th class="hide-sm" style="width:16%">Line Narration</th>
                         <?php if (!empty($costCentres)): ?>
-                        <th style="width:12%">Cost Centre</th>
+                        <th class="hide-sm" style="width:12%">Cost Centre</th>
                         <?php endif; ?>
                         <th style="width:10%" class="text-end">Debit (Dr)</th>
                         <th style="width:10%" class="text-end">Credit (Cr)</th>
@@ -260,7 +273,7 @@ include BASE_PATH . 'templates/header.php';
                                 <?php endforeach; ?>
                             </select>
                         </td>
-                        <td>
+                        <td class="hide-sm">
                             <select name="party_id_line[]" class="form-select form-select-sm line-party-select">
                                 <option value="">— Party (Optional) —</option>
                                 <?php foreach ($parties as $p): ?>
@@ -270,12 +283,12 @@ include BASE_PATH . 'templates/header.php';
                                 <?php endforeach; ?>
                             </select>
                         </td>
-                        <td>
+                        <td class="hide-sm">
                             <input type="text" name="line_narration[]"
                                    class="form-control form-control-sm" placeholder="Line note...">
                         </td>
                         <?php if (!empty($costCentres)): ?>
-                        <td>
+                        <td class="hide-sm">
                             <select name="cost_centre_id[]" class="form-select form-select-sm">
                                 <option value="">—</option>
                                 <?php foreach ($costCentres as $cc): ?>

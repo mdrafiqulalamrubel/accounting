@@ -319,8 +319,10 @@ include '../../templates/header.php';
     </div>
 </div>
 
-<script>
-const batchModal = new bootstrap.Modal(document.getElementById('batchModal'));
+let batchModal;
+document.addEventListener('DOMContentLoaded', () => {
+    batchModal = new bootstrap.Modal(document.getElementById('batchModal'));
+});
 
 function genBatchNo() {
     const now = new Date();

@@ -168,7 +168,11 @@ include BASE_PATH . 'templates/header.php';
 </div>
 
 <script>
-const desgModal = new bootstrap.Modal(document.getElementById('desgModal'));
+let desgModal;
+function getDesgModal() {
+    if (!desgModal) desgModal = new bootstrap.Modal(document.getElementById('desgModal'));
+    return desgModal;
+}
 
 function openModal(id, data=null) {
     document.getElementById('desgId').value    = id||0;
@@ -176,14 +180,14 @@ function openModal(id, data=null) {
     document.getElementById('desgDept').value  = data?.department_id||'';
     document.getElementById('desgGrade').value = data?.grade||'';
     document.getElementById('desgTitle').textContent = id ? 'Edit Designation' : 'New Designation';
-    desgModal.show();
+    getDesgModal().show();
 }
 
 function saveDesg() {
     const fd = new FormData(document.getElementById('desgForm'));
     fetch('', {method:'POST', body:fd})
         .then(r=>r.json()).then(d=>{
-            if (d.ok) { alert(d.msg); desgModal.hide(); location.reload(); }
+            if (d.ok) { alert(d.msg); getDesgModal().hide(); location.reload(); }
             else alert('Error: ' + d.msg);
         });
 }

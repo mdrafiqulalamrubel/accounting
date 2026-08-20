@@ -643,8 +643,11 @@ include '../../templates/header.php';
 
 <script>
 const INT_URL    = window.location.pathname;
-const cfgModal   = new bootstrap.Modal(document.getElementById('configModal'));
-const waiveModal = new bootstrap.Modal(document.getElementById('waiveModal'));
+let cfgModal, waiveModal;
+document.addEventListener('DOMContentLoaded', () => {
+    cfgModal   = new bootstrap.Modal(document.getElementById('configModal'));
+    waiveModal = new bootstrap.Modal(document.getElementById('waiveModal'));
+});
 let calcData     = [];
 let currentCalcConfig = null;
 

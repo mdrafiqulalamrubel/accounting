@@ -470,73 +470,82 @@ const ALL_CC = <?= json_encode(array_map(fn($c) => [
     'id' => $c['id'], 'name' => $c['name']
 ], $costCentres)) ?>;
 
-const budgetModal   = new bootstrap.Modal(document.getElementById('budgetModal'));
-const linesModal    = new bootstrap.Modal(document.getElementById('linesModal'));
-const varianceModal = new bootstrap.Modal(document.getElementById('varianceModal'));
+// Lazy modal getters — Bootstrap JS loads in footer.php AFTER this <script> block
+function getBudgetModal()   { return bootstrap.Modal.getOrCreateInstance(document.getElementById('budgetModal')); }
+function getLinesModal()    { return bootstrap.Modal.getOrCreateInstance(document.getElementById('linesModal')); }
+function getVarianceModal() { return bootstrap.Modal.getOrCreateInstance(document.getElementById('varianceModal')); }
 
 let currentBudgetId   = null;
 let currentBudgetData = null;
 let currentVarianceBudgetId = null;
 
 // ── Budget header ────────────────────────────────────────────────────────────
-function openBudgetModal(id = null) {
+function openBudgetModal(id) {
+    id = id || null;
     document.getElementById('bId').value   = id || '';
     document.getElementById('bName').value = '';
-    document.getElementById('budgetModalTitle').textContent = 'New Budget';
-    budgetModal.show();
+    document.getElementById('bType').value   = 'account';
+    document.getElementById('bPeriod').value = 'monthly';
+    document.getElementById('budgetModalTitle').textContent = id ? 'Edit Budget' : 'New Budget';
+    getBudgetModal().show();
 }
 
 function saveBudget() {
     const name = document.getElementById('bName').value.trim();
     const fyId = document.getElementById('bFY').value;
-    if (!name) { showToast('Budget name is required.','warning'); return; }
-    if (!fyId)  { showToast('Select a fiscal year.','warning');  return; }
+    if (!name) { showToast('Budget name is required.', 'warning'); document.getElementById('bName').focus(); return; }
+    if (!fyId) { showToast('Select a fiscal year.', 'warning'); return; }
 
-    fetch(BUDGET_URL, {method:'POST', body: new URLSearchParams({
-        action:      'save_budget',
-        id:          document.getElementById('bId').value,
-        name,
+    const btn = document.querySelector('#budgetModal .btn-primary');
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+
+    fetch(BUDGET_URL, {method: 'POST', body: new URLSearchParams({
+        action:         'save_budget',
+        id:             document.getElementById('bId').value,
+        name:           name,
         fiscal_year_id: fyId,
-        budget_type: document.getElementById('bType').value,
-        period_type: document.getElementById('bPeriod').value,
+        budget_type:    document.getElementById('bType').value,
+        period_type:    document.getElementById('bPeriod').value,
     })})
-    .then(r=>r.json())
+    .then(r => r.json())
     .then(res => {
         showToast(res.msg, res.ok ? 'success' : 'danger');
         if (res.ok) {
-            budgetModal.hide();
+            getBudgetModal().hide();
             setTimeout(() => location.reload(), 500);
         }
-    });
+    })
+    .catch(() => showToast('Network error.', 'danger'))
+    .finally(() => { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save me-1"></i>Save & Add Lines'; } });
 }
 
 // ── Budget lines ─────────────────────────────────────────────────────────────
 function openBudgetLines(budgetId) {
     currentBudgetId = budgetId;
-    document.getElementById('budgetLinesBody').innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Loading…</td></tr>';
-    linesModal.show();
+    document.getElementById('budgetLinesBody').innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3"><i class="fas fa-spinner fa-spin me-2"></i>Loading…</td></tr>';
+    getLinesModal().show();
 
-    fetch(BUDGET_URL, {method:'POST', body: new URLSearchParams({action:'get_budget', id:budgetId})})
-    .then(r=>r.json())
+    fetch(BUDGET_URL, {method: 'POST', body: new URLSearchParams({action: 'get_budget', id: budgetId})})
+    .then(r => r.json())
     .then(budget => {
         currentBudgetData = budget;
-        document.getElementById('linesModalTitle').textContent   = 'Budget Lines: ' + budget.name;
+        document.getElementById('linesModalTitle').textContent    = 'Budget Lines: ' + budget.name;
         document.getElementById('linesModalSubtitle').textContent = budget.fy_name + ' · ' + budget.period_type;
 
-        // Set period header
         const pHeader = document.getElementById('periodHeader');
-        if (budget.period_type === 'monthly')   pHeader.textContent = 'Month';
+        if (budget.period_type === 'monthly')        pHeader.textContent = 'Month';
         else if (budget.period_type === 'quarterly') pHeader.textContent = 'Quarter';
-        else pHeader.textContent = 'Period';
+        else                                         pHeader.textContent = 'Period';
 
         document.getElementById('budgetLinesBody').innerHTML = '';
         if (budget.lines && budget.lines.length > 0) {
-            budget.lines.forEach(l => addBudgetLine(l));
+            budget.lines.forEach(function(l) { addBudgetLine(l); });
         } else {
             addBudgetLine(); addBudgetLine(); addBudgetLine();
         }
         recalcBudgetTotal();
-    });
+    })
+    .catch(function() { showToast('Failed to load budget lines.', 'danger'); });
 }
 
 function addBudgetLine(data = {}) {
@@ -646,7 +655,7 @@ function saveBudgetLines() {
 function openVarianceReport(budgetId, name) {
     currentVarianceBudgetId = budgetId;
     document.getElementById('varianceTitle').textContent = 'Variance Report: ' + name;
-    varianceModal.show();
+    getVarianceModal().show();
     runVarianceReport();
 }
 

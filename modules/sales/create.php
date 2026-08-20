@@ -79,6 +79,17 @@ $taxCatsJson  = json_encode(array_combine(array_column($taxCats, 'id'), $taxCats
 include BASE_PATH . 'templates/header.php';
 ?>
 
+<style>
+/* Sales form responsive table */
+@media (max-width: 767.98px) {
+    #linesTable th.hide-sm,
+    #linesTable td.hide-sm { display: none !important; }
+    #linesTable { font-size: 12px; }
+    #linesTable .form-select,
+    #linesTable .form-control { font-size: 12px; padding: 2px 4px; }
+}
+</style>
+
 <div class="page-header">
     <h1><i class="fas fa-plus-circle me-2 text-primary"></i><?= $pageTitle ?></h1>
     <a href="<?= BASE_URL ?>modules/sales/index.php?type=<?= $type ?>" class="btn btn-outline-secondary btn-sm">
@@ -181,11 +192,11 @@ include BASE_PATH . 'templates/header.php';
             <thead class="table-dark">
                 <tr>
                     <th style="width:28%">Item</th>
-                    <th style="width:18%">Description</th>
-                    <th style="width:8%">Qty</th>
+                    <th class="hide-sm" style="width:18%">Description</th>
+                    <th style="width:10%">Qty</th>
                     <th style="width:10%">Rate</th>
-                    <th style="width:8%">Disc%</th>
-                    <th style="width:12%">Tax Category</th>
+                    <th class="hide-sm" style="width:8%">Disc%</th>
+                    <th class="hide-sm" style="width:12%">Tax Category</th>
                     <th style="width:10%" class="text-end">Amount</th>
                     <th style="width:4%"></th>
                 </tr>
@@ -200,7 +211,7 @@ include BASE_PATH . 'templates/header.php';
 
 <!-- Totals Summary -->
 <div class="row justify-content-end mb-3">
-    <div class="col-md-4">
+    <div class="col-md-4 col-12">
         <div class="card">
             <div class="card-body p-3">
                 <table class="table table-sm mb-0">
@@ -284,15 +295,15 @@ function addLine(itemId='', qty=1, rate=0) {
           ${itemOpts}
         </select>
       </td>
-      <td><input type="text" class="form-control form-control-sm" name="desc_${n}" placeholder="Description"></td>
+      <td class="hide-sm"><input type="text" class="form-control form-control-sm" name="desc_${n}" placeholder="Description"></td>
       <td><input type="number" class="form-control form-control-sm line-qty" id="qty_${n}"
                  value="${qty}" min="0.001" step="0.001" oninput="recalcLine(${n})" name="qty_${n}"></td>
       <td><input type="number" class="form-control form-control-sm line-rate" id="rate_${n}"
                  value="${parseFloat(rate).toFixed(2)}" min="0" step="0.01"
                  oninput="recalcLine(${n})" name="rate_${n}"></td>
-      <td><input type="number" class="form-control form-control-sm line-disc" id="disc_${n}"
+      <td class="hide-sm"><input type="number" class="form-control form-control-sm line-disc" id="disc_${n}"
                  value="0" min="0" max="100" step="0.01" oninput="recalcLine(${n})" name="disc_${n}"></td>
-      <td>
+      <td class="hide-sm">
         <select class="form-select form-select-sm line-tax" id="tax_${n}" onchange="recalcLine(${n})" name="taxcat_${n}">
           ${taxOpts}
         </select>

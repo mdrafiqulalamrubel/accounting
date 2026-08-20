@@ -85,6 +85,17 @@ $pageTitle = 'Edit Journal Entry: ' . $entry['voucher_no'];
 include BASE_PATH . 'templates/header.php';
 ?>
 
+<style>
+/* Journal edit responsive */
+@media (max-width: 767.98px) {
+    #linesTable th.hide-sm,
+    #linesTable td.hide-sm { display: none !important; }
+    #linesTable { font-size: 12px; }
+    #linesTable .form-select,
+    #linesTable .form-control { font-size: 12px; }
+}
+</style>
+
 <div class="page-header">
     <h1><i class="fas fa-edit me-2 text-warning"></i>Edit: <?= htmlspecialchars($entry['voucher_no']) ?></h1>
     <div class="d-flex gap-2">
@@ -137,8 +148,8 @@ include BASE_PATH . 'templates/header.php';
                 <thead class="table-dark">
                     <tr>
                         <th style="width:30%">Account</th>
-                        <th style="width:25%">Party (Customer / Supplier)</th>
-                        <th style="width:20%">Line Narration</th>
+                        <th class="hide-sm" style="width:25%">Party (Customer / Supplier)</th>
+                        <th class="hide-sm" style="width:20%">Line Narration</th>
                         <th style="width:10%" class="text-end">Debit (Dr)</th>
                         <th style="width:10%" class="text-end">Credit (Cr)</th>
                         <th style="width:5%"></th>
@@ -157,7 +168,7 @@ include BASE_PATH . 'templates/header.php';
                                 <?php endforeach; ?>
                             </select>
                         </td>
-                        <td>
+                        <td class="hide-sm">
                             <select class="form-select form-select-sm party-sel">
                                 <option value="">— Party (Optional) —</option>
                                 <?php foreach ($parties as $p): ?>
@@ -167,7 +178,7 @@ include BASE_PATH . 'templates/header.php';
                                 <?php endforeach; ?>
                             </select>
                         </td>
-                        <td><input type="text" class="form-control form-control-sm line-narr" value="<?= htmlspecialchars($line['narration']??'') ?>"></td>
+                        <td class="hide-sm"><input type="text" class="form-control form-control-sm line-narr" value="<?= htmlspecialchars($line['narration']??'') ?>"></td>
                         <td><input type="number" class="form-control form-control-sm text-end dr-amt" step="0.01" min="0" value="<?= (float)$line['dr_amount'] ?>" oninput="updateTotals()"></td>
                         <td><input type="number" class="form-control form-control-sm text-end cr-amt" step="0.01" min="0" value="<?= (float)$line['cr_amount'] ?>" oninput="updateTotals()"></td>
                         <td class="text-center"><button class="btn btn-xs btn-outline-danger" onclick="removeLine(this)"><i class="fas fa-trash"></i></button></td>

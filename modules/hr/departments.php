@@ -255,15 +255,22 @@ include BASE_PATH . 'templates/header.php';
 </div>
 
 <script>
-const deptModal  = new bootstrap.Modal(document.getElementById('deptModal'));
-const desigModal = new bootstrap.Modal(document.getElementById('desigModal'));
+let deptModal, desigModal;
+function getDeptModal() {
+    if (!deptModal) deptModal = new bootstrap.Modal(document.getElementById('deptModal'));
+    return deptModal;
+}
+function getDesigModal() {
+    if (!desigModal) desigModal = new bootstrap.Modal(document.getElementById('desigModal'));
+    return desigModal;
+}
 
 function editDept(id, name, desc) {
     document.getElementById('deptId').value   = id;
     document.getElementById('deptName').value = name;
     document.getElementById('deptDesc').value = desc;
     document.getElementById('deptModalTitle').textContent = 'Edit Department';
-    deptModal.show();
+    getDeptModal().show();
 }
 function saveDept() {
     const id = document.getElementById('deptId').value;
@@ -276,7 +283,7 @@ function saveDept() {
         })
     }).then(r=>r.json()).then(res => {
         showToast(res.msg, res.ok?'success':'danger');
-        if (res.ok) { deptModal.hide(); location.reload(); }
+        if (res.ok) { getDeptModal().hide(); location.reload(); }
     });
 }
 
@@ -296,7 +303,7 @@ function editDesig(id, name, deptId) {
     document.getElementById('desigName').value = name;
     document.getElementById('desigDept').value = deptId || '';
     document.getElementById('desigModalTitle').textContent = 'Edit Designation';
-    desigModal.show();
+    getDesigModal().show();
 }
 function saveDesig() {
     const id = document.getElementById('desigId').value;
@@ -309,7 +316,7 @@ function saveDesig() {
         })
     }).then(r=>r.json()).then(res => {
         showToast(res.msg, res.ok?'success':'danger');
-        if (res.ok) { desigModal.hide(); location.reload(); }
+        if (res.ok) { getDesigModal().hide(); location.reload(); }
     });
 }
 

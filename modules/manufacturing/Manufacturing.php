@@ -17,12 +17,15 @@ class Manufacturing
             'SELECT i.id, i.code, i.name, i.item_type,
                     i.purchase_price, i.sales_price,
                     u.symbol AS unit_symbol, u.id AS unit_id,
-                    COALESCE(sb.balance_qty, 0) AS stock_qty
+                    COALESCE(SUM(sb.qty), 0) AS stock_qty
              FROM items i
              LEFT JOIN units         u  ON u.id  = i.unit_id
              LEFT JOIN stock_balance sb ON sb.item_id = i.id
                                        AND sb.company_id = i.company_id
              WHERE i.company_id = ? AND i.is_active = 1
+             GROUP BY i.id, i.code, i.name, i.item_type,
+                      i.purchase_price, i.sales_price,
+                      u.symbol, u.id
              ORDER BY i.name',
             [$companyId]
         );
@@ -71,11 +74,18 @@ class Manufacturing
         $sql  = 'SELECT bh.*,
                         i.code AS item_code, i.name AS item_name,
                         u.symbol AS unit_symbol,
-                        COUNT(bi.id) AS component_count
+                        COUNT(bi.id) AS component_count,
+                        ROUND(
+                            COALESCE(
+                                SUM(bi.qty * (1 + bi.waste_pct/100) * COALESCE(itm.purchase_price,0)),
+                                0
+                            ) / GREATEST(bh.qty_produced, 0.0001),
+                        4) AS unit_cost
                  FROM bom_headers bh
-                 JOIN items       i  ON i.id  = bh.finished_item_id
-                 LEFT JOIN units  u  ON u.id  = bh.unit_id
-                 LEFT JOIN bom_items bi ON bi.bom_id = bh.id
+                 JOIN items       i   ON i.id  = bh.finished_item_id
+                 LEFT JOIN units  u   ON u.id  = bh.unit_id
+                 LEFT JOIN bom_items bi  ON bi.bom_id = bh.id
+                 LEFT JOIN items    itm ON itm.id = bi.item_id
                  WHERE bh.company_id = ?';
         $params = [$companyId];
         if ($search) {
@@ -106,13 +116,16 @@ class Manufacturing
                     i.code AS item_code, i.name AS item_name,
                     i.purchase_price,
                     u.symbol AS unit_symbol,
-                    COALESCE(sb.balance_qty, 0) AS stock_qty
+                    COALESCE(SUM(sb.qty), 0) AS stock_qty
              FROM bom_items bi
              JOIN items       i  ON i.id  = bi.item_id
              LEFT JOIN units  u  ON u.id  = bi.unit_id
              LEFT JOIN stock_balance sb ON sb.item_id = i.id
                 AND sb.company_id = (SELECT company_id FROM bom_headers WHERE id = bi.bom_id)
              WHERE bi.bom_id = ?
+             GROUP BY bi.id, bi.bom_id, bi.item_id, bi.unit_id, bi.qty,
+                      bi.waste_pct, bi.is_optional, bi.notes, bi.sequence,
+                      i.code, i.name, i.purchase_price, u.symbol
              ORDER BY bi.sequence, bi.id',
             [$id]
         );
@@ -292,7 +305,22 @@ class Manufacturing
              JOIN items          i  ON i.id   = bh.finished_item_id
              LEFT JOIN units     u  ON u.id   = bh.unit_id
              LEFT JOIN warehouses w ON w.id   = wo.warehouse_id
-             LEFT JOIN vw_job_cost_summary jcs ON jcs.wo_id = wo.id
+             LEFT JOIN (
+                 SELECT wo2.id AS wo_id, wo2.company_id,
+                        COALESCE(SUM(bi.qty * (1 + bi.waste_pct/100) * itm.purchase_price
+                                     * (wo2.qty_planned / GREATEST(bh2.qty_produced,1))),0) AS material_cost,
+                        0.0000 AS overhead_cost,
+                        COALESCE(SUM(bi.qty * (1 + bi.waste_pct/100) * itm.purchase_price
+                                     * (wo2.qty_planned / GREATEST(bh2.qty_produced,1))),0) AS total_cost,
+                        ROUND(COALESCE(SUM(bi.qty * (1 + bi.waste_pct/100) * itm.purchase_price
+                                     * (wo2.qty_planned / GREATEST(bh2.qty_produced,1))),0)
+                              / GREATEST(wo2.qty_planned,1), 4) AS cost_per_unit
+                 FROM work_orders wo2
+                 JOIN bom_headers bh2 ON bh2.id = wo2.bom_id
+                 LEFT JOIN bom_items bi  ON bi.bom_id  = bh2.id
+                 LEFT JOIN items    itm ON itm.id = bi.item_id
+                 GROUP BY wo2.id, wo2.company_id, wo2.qty_planned, bh2.qty_produced
+             ) jcs ON jcs.wo_id = wo.id
              WHERE $w
              ORDER BY wo.planned_date DESC, wo.id DESC",
             $params
@@ -416,10 +444,11 @@ class Manufacturing
             throw new Exception('Material can only be issued to Released or In Progress work orders.');
 
         $item = Database::fetchOne(
-            'SELECT i.*, COALESCE(sb.balance_qty,0) AS stock_qty
+            'SELECT i.*, COALESCE(SUM(sb.qty),0) AS stock_qty
              FROM items i
              LEFT JOIN stock_balance sb ON sb.item_id=i.id AND sb.company_id=i.company_id
-             WHERE i.id=? AND i.company_id=?',
+             WHERE i.id=? AND i.company_id=?
+             GROUP BY i.id',
             [(int)$data['item_id'], $companyId]
         );
         if (!$item) throw new Exception('Item not found.');
@@ -468,13 +497,13 @@ class Manufacturing
                 ]
             );
 
-            // Update stock_balance
+            // Update stock_balance (deduct consumed material)
             Database::execute(
-                'INSERT INTO stock_balance (company_id,item_id,warehouse_id,balance_qty,balance_value)
+                'INSERT INTO stock_balance (company_id,item_id,warehouse_id,qty,value)
                  VALUES (?,?,?,?,?)
                  ON DUPLICATE KEY UPDATE
-                   balance_qty  =balance_qty  - VALUES(balance_qty),
-                   balance_value=balance_value- VALUES(balance_value)',
+                   qty  = qty   - VALUES(qty),
+                   value= value - VALUES(value)',
                 [
                     $companyId, (int)$data['item_id'],
                     (int)($data['warehouse_id'] ?? 0) ?: null,
@@ -621,11 +650,11 @@ class Manufacturing
 
             Database::execute(
                 'INSERT INTO stock_balance
-                 (company_id,item_id,warehouse_id,balance_qty,balance_value)
+                 (company_id,item_id,warehouse_id,qty,value)
                  VALUES (?,?,?,?,?)
                  ON DUPLICATE KEY UPDATE
-                   balance_qty  =balance_qty  + VALUES(balance_qty),
-                   balance_value=balance_value+ VALUES(balance_value)',
+                   qty  = qty   + VALUES(qty),
+                   value= value + VALUES(value)',
                 [
                     $companyId,
                     $wo['bom']['finished_item_id'],
@@ -720,7 +749,30 @@ class Manufacturing
             "SELECT jcs.*,
                     wo.planned_date, wo.completion_date, wo.qty_planned,
                     wo.status, wo.warehouse_id
-             FROM vw_job_cost_summary jcs
+             FROM (
+                 SELECT wo2.id AS wo_id, wo2.company_id, wo2.wo_number,
+                        bh2.finished_item_id,
+                        fi.code AS finished_item_code, fi.name AS finished_item_name,
+                        COALESCE(SUM(bi.qty * (1 + bi.waste_pct/100) * itm.purchase_price
+                                     * (wo2.qty_planned / GREATEST(bh2.qty_produced,1))),0) AS material_cost,
+                        0.0000 AS overhead_cost,
+                        COALESCE(SUM(bi.qty * (1 + bi.waste_pct/100) * itm.purchase_price
+                                     * (wo2.qty_planned / GREATEST(bh2.qty_produced,1))),0) AS total_cost,
+                        ROUND(COALESCE(SUM(bi.qty * (1 + bi.waste_pct/100) * itm.purchase_price
+                                     * (wo2.qty_planned / GREATEST(bh2.qty_produced,1))),0)
+                              / GREATEST(wo2.qty_planned,1), 4) AS unit_cost,
+                        ROUND(COALESCE(SUM(bi.qty * (1 + bi.waste_pct/100) * itm.purchase_price
+                                     * (wo2.qty_planned / GREATEST(bh2.qty_produced,1))),0)
+                              / GREATEST(wo2.qty_planned,1), 4) AS cost_per_unit
+                 FROM work_orders wo2
+                 JOIN bom_headers bh2 ON bh2.id = wo2.bom_id
+                 JOIN items fi         ON fi.id  = bh2.finished_item_id
+                 LEFT JOIN bom_items bi  ON bi.bom_id  = bh2.id
+                 LEFT JOIN items    itm ON itm.id = bi.item_id
+                 GROUP BY wo2.id, wo2.company_id, wo2.wo_number,
+                          bh2.finished_item_id, fi.code, fi.name,
+                          wo2.qty_planned, bh2.qty_produced
+             ) jcs
              JOIN work_orders wo ON wo.id = jcs.wo_id
              WHERE $w
              ORDER BY wo.planned_date DESC",

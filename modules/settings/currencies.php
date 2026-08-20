@@ -185,7 +185,10 @@ include BASE_PATH . 'templates/header.php';
 </div>
 
 <script>
-const curModal = new bootstrap.Modal(document.getElementById('curModal'));
+let curModal;
+document.addEventListener('DOMContentLoaded', () => {
+    curModal = new bootstrap.Modal(document.getElementById('curModal'));
+});
 
 function openModal(btnOrId, dataParam = null) {
     let id = 0;

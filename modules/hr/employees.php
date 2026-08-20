@@ -91,12 +91,12 @@ include BASE_PATH . 'templates/header.php';
 
 <div class="page-header">
     <h1><i class="fas fa-users me-2 text-primary"></i>Employee Master</h1>
-    <div class="d-flex gap-2">
+    <div class="page-header-actions">
         <a href="<?= BASE_URL ?>modules/hr/departments/index.php" class="btn btn-outline-secondary btn-sm">
-            <i class="fas fa-building"></i> Departments
+            <i class="fas fa-building me-1"></i><span class="d-none d-sm-inline">Departments</span>
         </a>
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#empModal">
-            <i class="fas fa-plus"></i> New Employee
+        <button class="btn btn-primary btn-sm" onclick="openNewEmpModal()">
+            <i class="fas fa-plus me-1"></i><span class="d-none d-sm-inline">New Employee</span>
         </button>
     </div>
 </div>
@@ -177,7 +177,7 @@ include BASE_PATH . 'templates/header.php';
 <!-- Employee Table -->
 <div class="card">
     <div class="card-body p-0">
-        <div class="table-responsive">
+        <div class="table-responsive-wrapper">
         <table class="stmt-table">
             <thead>
                 <tr>
@@ -189,12 +189,14 @@ include BASE_PATH . 'templates/header.php';
                     <th style="width:100px">Join Date</th>
                     <th style="width:130px">Contact</th>
                     <th style="width:70px" class="text-center">Status</th>
-                    <th style="width:110px" class="text-center">Actions</th>
+                    <th style="width:120px" class="text-center">Actions</th>
                 </tr>
             </thead>
             <tbody>
             <?php if (empty($result['rows'])): ?>
-            <tr><td colspan="9" class="text-center py-4 text-muted">No employees found.</td></tr>
+            <tr><td colspan="9" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox fa-2x mb-2 d-block text-secondary opacity-25"></i>No employees found.
+            </td></tr>
             <?php else: ?>
             <?php foreach ($result['rows'] as $emp): ?>
             <tr>
@@ -234,7 +236,7 @@ include BASE_PATH . 'templates/header.php';
                         <?= $emp['is_active'] ? 'Active' : 'Inactive' ?>
                     </span>
                 </td>
-                <td class="text-center">
+                <td class="text-center" style="white-space:nowrap">
                     <div class="btn-group btn-group-sm">
                         <a href="<?= BASE_URL ?>modules/hr/employee_view.php?id=<?= $emp['id'] ?>"
                            class="btn btn-outline-info btn-xs" title="View">
@@ -244,12 +246,10 @@ include BASE_PATH . 'templates/header.php';
                                 onclick="editEmp(<?= $emp['id'] ?>)" title="Edit">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button class="btn btn-outline-<?= $emp['is_active']?'danger':'success' ?> btn-xs"
-                                onclick="confirmAction('<?= BASE_URL ?>modules/hr/employees.php',
-                                {action:'toggle_active',id:<?= $emp['id'] ?>},
-                                null, ()=>location.reload())"
-                                title="<?= $emp['is_active']?'Deactivate':'Activate' ?>">
-                            <i class="fas fa-<?= $emp['is_active']?'ban':'check' ?>"></i>
+                        <button class="btn btn-outline-<?= $emp['is_active'] ? 'danger' : 'success' ?> btn-xs"
+                                onclick="toggleActive(<?= $emp['id'] ?>)"
+                                title="<?= $emp['is_active'] ? 'Deactivate' : 'Activate' ?>">
+                            <i class="fas fa-<?= $emp['is_active'] ? 'ban' : 'check' ?>"></i>
                         </button>
                     </div>
                 </td>
@@ -495,120 +495,150 @@ include BASE_PATH . 'templates/header.php';
 </div>
 
 <script>
-const empModal = new bootstrap.Modal(document.getElementById('empModal'));
+const EMP_URL = '<?= BASE_URL ?>modules/hr/employees.php';
 
-function editEmp(id) {
-    fetch('<?= BASE_URL ?>modules/hr/employees.php', {
-        method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
-        body: new URLSearchParams({action:'get', id})
-    }).then(r=>r.json()).then(e => {
-        if (!e?.id) { showToast('Not found','danger'); return; }
-        document.getElementById('empId').value       = e.id;
-        document.getElementById('eCode').value       = e.employee_code || '';
-        document.getElementById('eName').value       = e.name || '';
-        document.getElementById('eFather').value     = e.father_name || '';
-        document.getElementById('eDob').value        = e.dob || '';
-        document.getElementById('eGender').value     = e.gender || '';
-        document.getElementById('eMarital').value    = e.marital_status || '';
-        document.getElementById('ePhone').value      = e.phone || '';
-        document.getElementById('eEmail').value      = e.email || '';
-        document.getElementById('eAddress').value    = e.address || '';
-        document.getElementById('eJoinDate').value   = e.join_date || '';
-        document.getElementById('eLeaveDate').value  = e.leave_date || '';
-        document.getElementById('eEmpType').value    = e.employment_type || 'full_time';
-        document.getElementById('eBranch').value     = e.branch_id || '';
-        document.getElementById('eDept').value       = e.department_id || '';
-        document.getElementById('eDesig').value      = e.designation_id || '';
-        document.getElementById('eSalStruct').value  = e.salary_structure_id || '';
-        document.getElementById('eCostCentre').value = e.cost_centre_id || '';
-        document.getElementById('eAccount').value    = e.account_id || '';
-        document.getElementById('eActive').checked   = !!parseInt(e.is_active);
-        document.getElementById('ePan').value        = e.pan || '';
-        document.getElementById('eAadhaar').value    = e.aadhaar || '';
-        document.getElementById('eUan').value        = e.uan || '';
-        document.getElementById('ePfNo').value       = e.pf_number || '';
-        document.getElementById('eEsiNo').value      = e.esi_number || '';
-        document.getElementById('eBankName').value   = e.bank_name || '';
-        document.getElementById('eBankAcc').value    = e.bank_account_no || '';
-        document.getElementById('eBankIfsc').value   = e.bank_ifsc || '';
-        document.getElementById('empModalTitle').textContent = 'Edit Employee';
-        empModal.show();
-    });
-}
+// Lazy getter — Bootstrap JS loads in footer.php AFTER this <script> block
+function getEmpModal() { return bootstrap.Modal.getOrCreateInstance(document.getElementById('empModal')); }
 
-function saveEmp() {
-    const id = document.getElementById('empId').value;
-    fetch('<?= BASE_URL ?>modules/hr/employees.php', {
-        method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
-        body: new URLSearchParams({
-            action:           id ? 'update' : 'create', id,
-            employee_code:    document.getElementById('eCode').value,
-            name:             document.getElementById('eName').value,
-            father_name:      document.getElementById('eFather').value,
-            dob:              document.getElementById('eDob').value,
-            gender:           document.getElementById('eGender').value,
-            marital_status:   document.getElementById('eMarital').value,
-            phone:            document.getElementById('ePhone').value,
-            email:            document.getElementById('eEmail').value,
-            address:          document.getElementById('eAddress').value,
-            join_date:        document.getElementById('eJoinDate').value,
-            leave_date:       document.getElementById('eLeaveDate').value,
-            employment_type:  document.getElementById('eEmpType').value,
-            branch_id:        document.getElementById('eBranch').value,
-            department_id:    document.getElementById('eDept').value,
-            designation_id:   document.getElementById('eDesig').value,
-            salary_structure_id: document.getElementById('eSalStruct').value,
-            cost_centre_id:   document.getElementById('eCostCentre').value,
-            account_id:       document.getElementById('eAccount').value,
-            is_active:        document.getElementById('eActive').checked ? 1 : 0,
-            pan:              document.getElementById('ePan').value,
-            aadhaar:          document.getElementById('eAadhaar').value,
-            uan:              document.getElementById('eUan').value,
-            pf_number:        document.getElementById('ePfNo').value,
-            esi_number:       document.getElementById('eEsiNo').value,
-            bank_name:        document.getElementById('eBankName').value,
-            bank_account_no:  document.getElementById('eBankAcc').value,
-            bank_ifsc:        document.getElementById('eBankIfsc').value,
-        })
-    }).then(r=>r.json()).then(res => {
-        showToast(res.msg, res.ok?'success':'danger');
-        if (res.ok) { empModal.hide(); location.reload(); }
-    });
-}
-
-function quickCreate(type) {
-    const name = prompt(`Enter new ${type === 'dept' ? 'Department' : 'Designation'} name:`);
-    if (!name) return;
-    const action = type === 'dept' ? 'create_department' : 'create_designation';
-    fetch('<?= BASE_URL ?>modules/hr/employees.php', {
-        method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
-        body: new URLSearchParams({action, name})
-    }).then(r=>r.json()).then(res => {
-        if (res.ok) {
-            const sel = document.getElementById(type === 'dept' ? 'eDept' : 'eDesig');
-            const opt = new Option(name, res.id, true, true);
-            sel.appendChild(opt);
-            showToast(res.msg, 'success');
-        } else { showToast(res.msg, 'danger'); }
-    });
-}
-
-document.getElementById('empModal').addEventListener('show.bs.modal', e => {
-    if (!e.relatedTarget) return;
+// Open blank "New Employee" modal
+function openNewEmpModal() {
     document.getElementById('empId').value = '';
     document.getElementById('empModalTitle').textContent = 'New Employee';
     ['eCode','eName','eFather','eDob','ePhone','eEmail','eAddress',
      'eJoinDate','eLeaveDate','ePan','eAadhaar','eUan','ePfNo','eEsiNo',
-     'eBankName','eBankAcc','eBankIfsc'].forEach(i => {
-        const el = document.getElementById(i); if(el) el.value='';
+     'eBankName','eBankAcc','eBankIfsc'].forEach(function(i) {
+        const el = document.getElementById(i); if (el) el.value = '';
     });
-    ['eGender','eMarital','eBranch','eDept','eDesig','eSalStruct','eCostCentre','eAccount'].forEach(i => {
-        const el = document.getElementById(i); if(el) el.value='';
+    ['eGender','eMarital','eBranch','eDept','eDesig','eSalStruct','eCostCentre','eAccount'].forEach(function(i) {
+        const el = document.getElementById(i); if (el) el.value = '';
     });
-    document.getElementById('eEmpType').value = 'full_time';
-    document.getElementById('eActive').checked = true;
-    document.getElementById('eJoinDate').value = new Date().toISOString().split('T')[0];
-});
+    document.getElementById('eEmpType').value   = 'full_time';
+    document.getElementById('eActive').checked  = true;
+    document.getElementById('eJoinDate').value  = new Date().toISOString().split('T')[0];
+    getEmpModal().show();
+}
+
+function editEmp(id) {
+    fetch(EMP_URL, {
+        method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: new URLSearchParams({action: 'get', id: id})
+    })
+    .then(r => r.json())
+    .then(e => {
+        if (!e || !e.id) { showToast('Employee not found.', 'danger'); return; }
+        document.getElementById('empId').value       = e.id;
+        document.getElementById('eCode').value       = e.employee_code  || '';
+        document.getElementById('eName').value       = e.name           || '';
+        document.getElementById('eFather').value     = e.father_name    || '';
+        document.getElementById('eDob').value        = e.dob            || '';
+        document.getElementById('eGender').value     = e.gender         || '';
+        document.getElementById('eMarital').value    = e.marital_status || '';
+        document.getElementById('ePhone').value      = e.phone          || '';
+        document.getElementById('eEmail').value      = e.email          || '';
+        document.getElementById('eAddress').value    = e.address        || '';
+        document.getElementById('eJoinDate').value   = e.join_date      || '';
+        document.getElementById('eLeaveDate').value  = e.leave_date     || '';
+        document.getElementById('eEmpType').value    = e.employment_type || 'full_time';
+        document.getElementById('eBranch').value     = e.branch_id      || '';
+        document.getElementById('eDept').value       = e.department_id  || '';
+        document.getElementById('eDesig').value      = e.designation_id || '';
+        document.getElementById('eSalStruct').value  = e.salary_structure_id || '';
+        document.getElementById('eCostCentre').value = e.cost_centre_id || '';
+        document.getElementById('eAccount').value    = e.account_id     || '';
+        document.getElementById('eActive').checked   = !!parseInt(e.is_active);
+        document.getElementById('ePan').value        = e.pan            || '';
+        document.getElementById('eAadhaar').value    = e.aadhaar        || '';
+        document.getElementById('eUan').value        = e.uan            || '';
+        document.getElementById('ePfNo').value       = e.pf_number      || '';
+        document.getElementById('eEsiNo').value      = e.esi_number     || '';
+        document.getElementById('eBankName').value   = e.bank_name      || '';
+        document.getElementById('eBankAcc').value    = e.bank_account_no || '';
+        document.getElementById('eBankIfsc').value   = e.bank_ifsc      || '';
+        document.getElementById('empModalTitle').textContent = 'Edit Employee — ' + e.name;
+        getEmpModal().show();
+    })
+    .catch(() => showToast('Network error loading employee.', 'danger'));
+}
+
+function saveEmp() {
+    const id   = document.getElementById('empId').value;
+    const name = document.getElementById('eName').value.trim();
+    if (!name) { showToast('Employee name is required.', 'warning'); document.getElementById('eName').focus(); return; }
+
+    const btn = document.querySelector('#empModal .modal-footer .btn-primary');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Saving...'; }
+
+    fetch(EMP_URL, {
+        method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: new URLSearchParams({
+            action:              id ? 'update' : 'create',
+            id:                  id,
+            employee_code:       document.getElementById('eCode').value,
+            name:                name,
+            father_name:         document.getElementById('eFather').value,
+            dob:                 document.getElementById('eDob').value,
+            gender:              document.getElementById('eGender').value,
+            marital_status:      document.getElementById('eMarital').value,
+            phone:               document.getElementById('ePhone').value,
+            email:               document.getElementById('eEmail').value,
+            address:             document.getElementById('eAddress').value,
+            join_date:           document.getElementById('eJoinDate').value,
+            leave_date:          document.getElementById('eLeaveDate').value,
+            employment_type:     document.getElementById('eEmpType').value,
+            branch_id:           document.getElementById('eBranch').value,
+            department_id:       document.getElementById('eDept').value,
+            designation_id:      document.getElementById('eDesig').value,
+            salary_structure_id: document.getElementById('eSalStruct').value,
+            cost_centre_id:      document.getElementById('eCostCentre').value,
+            account_id:          document.getElementById('eAccount').value,
+            is_active:           document.getElementById('eActive').checked ? 1 : 0,
+            pan:                 document.getElementById('ePan').value,
+            aadhaar:             document.getElementById('eAadhaar').value,
+            uan:                 document.getElementById('eUan').value,
+            pf_number:           document.getElementById('ePfNo').value,
+            esi_number:          document.getElementById('eEsiNo').value,
+            bank_name:           document.getElementById('eBankName').value,
+            bank_account_no:     document.getElementById('eBankAcc').value,
+            bank_ifsc:           document.getElementById('eBankIfsc').value,
+        })
+    })
+    .then(r => r.json())
+    .then(res => {
+        showToast(res.msg, res.ok ? 'success' : 'danger');
+        if (res.ok) { getEmpModal().hide(); setTimeout(() => location.reload(), 700); }
+    })
+    .catch(() => showToast('Network error.', 'danger'))
+    .finally(() => {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save me-1"></i>Save Employee'; }
+    });
+}
+
+function toggleActive(id) {
+    confirmAction(EMP_URL, {action: 'toggle_active', id: id}, null, () => location.reload());
+}
+
+function quickCreate(type) {
+    const label  = type === 'dept' ? 'Department' : 'Designation';
+    const action = type === 'dept' ? 'create_department' : 'create_designation';
+    const name   = prompt('Enter new ' + label + ' name:');
+    if (!name || !name.trim()) return;
+    fetch(EMP_URL, {
+        method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: new URLSearchParams({action: action, name: name.trim()})
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.ok) {
+            const sel = document.getElementById(type === 'dept' ? 'eDept' : 'eDesig');
+            const opt = new Option(name.trim(), res.id, true, true);
+            sel.appendChild(opt);
+            showToast(res.msg, 'success');
+        } else {
+            showToast(res.msg, 'danger');
+        }
+    })
+    .catch(() => showToast('Network error.', 'danger'));
+}
 </script>
 
 <?php include BASE_PATH . 'templates/footer.php'; ?>

@@ -10,15 +10,19 @@
 :root{--sw:280px;--th:54px;--pri:#2563EB;--pri-dk:#1D4ED8;--sbg:#0F172A}
 *{box-sizing:border-box}
 body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#F1F5F9;font-size:14px}
-.sidebar{position:fixed;top:0;left:0;width:var(--sw);height:100vh;background:var(--sbg);overflow-y:auto;z-index:200;scrollbar-width:thin;scrollbar-color:#334155 transparent}
+
+/* ── Sidebar ── */
+.sidebar{position:fixed;top:0;left:0;width:var(--sw);height:100vh;background:var(--sbg);overflow-y:auto;z-index:300;scrollbar-width:thin;scrollbar-color:#334155 transparent;transition:transform .28s cubic-bezier(.4,0,.2,1)}
 .sidebar::-webkit-scrollbar{width:4px}.sidebar::-webkit-scrollbar-thumb{background:#334155;border-radius:2px}
 .s-brand{display:flex;align-items:center;gap:10px;padding:14px 18px;color:#fff;font-size:15px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.07);text-decoration:none}
 .s-brand i{color:#60A5FA;font-size:20px}
-.nav-item{list-style:none}
-.nav-item>a{display:flex;align-items:center;gap:9px;padding:8px 18px;color:rgba(255,255,255,.65);text-decoration:none;border-radius:6px;margin:1px 8px;font-size:13px;transition:all .15s}
-.nav-item>a:hover,.nav-item>a.active{background:rgba(255,255,255,.08);color:#fff}
-.nav-item>a.active{background:var(--pri)}
-.nav-item>a i{width:22px;text-align:center}
+
+/* ── Sidebar nav items ── */
+.sidebar .nav-item{list-style:none}
+.sidebar .nav-item>a{display:flex;align-items:center;gap:9px;padding:8px 18px;color:rgba(255,255,255,.65);text-decoration:none;border-radius:6px;margin:1px 8px;font-size:13px;transition:all .15s}
+.sidebar .nav-item>a:hover,.sidebar .nav-item>a.active{background:rgba(255,255,255,.08);color:#fff}
+.sidebar .nav-item>a.active{background:var(--pri)}
+.sidebar .nav-item>a i{width:22px;text-align:center}
 .nav-sub{padding:0;margin:0;list-style:none;display:none}
 .nav-sub .nav-item>a{padding:6px 18px 6px 45px;font-size:12px;margin:0 8px}
 .nav-sub .nav-item>a i{width:20px;font-size:11px}
@@ -28,30 +32,94 @@ body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#F1F5F9;fon
 .nav-header .chevron{margin-left:auto;font-size:10px;transition:transform .2s}
 .nav-header.open .chevron{transform:rotate(90deg)}
 .section-divider{padding:12px 18px 4px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.3);font-weight:600}
-.topbar{position:fixed;top:0;left:var(--sw);right:0;height:var(--th);background:#fff;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:100}
-.topbar-title{font-size:15px;font-weight:600;color:#0F172A}
-.topbar-right{display:flex;align-items:center;gap:14px}
-.main{margin-left:var(--sw);margin-top:var(--th);padding:24px;min-height:calc(100vh - var(--th))}
-.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+
+/* ── Topbar ── */
+.topbar{position:fixed;top:0;left:var(--sw);right:0;height:var(--th);background:#fff;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;justify-content:space-between;padding:0 16px;z-index:200;gap:8px;transition:left .28s cubic-bezier(.4,0,.2,1)}
+.topbar-title{font-size:15px;font-weight:600;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.topbar-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+
+/* Hamburger */
+.sidebar-toggle{display:none;background:none;border:none;cursor:pointer;padding:6px 8px;border-radius:6px;color:#0F172A;font-size:18px;line-height:1;flex-shrink:0}
+.sidebar-toggle:hover{background:#F1F5F9}
+
+/* Sidebar overlay (mobile) */
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:290;backdrop-filter:blur(2px)}
+.sidebar-overlay.active{display:block}
+
+/* ── Main content ── */
+.main{margin-left:var(--sw);margin-top:var(--th);padding:24px;min-height:calc(100vh - var(--th));transition:margin-left .28s cubic-bezier(.4,0,.2,1)}
+
+/* ── Page header ── */
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
 .page-header h1{font-size:20px;font-weight:600;color:#0F172A;margin:0}
+.page-header-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ── Cards ── */
 .card{border:1px solid #E2E8F0;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .card-header{background:#F8FAFC;border-bottom:1px solid #E2E8F0;padding:12px 16px}
-.stmt-table{width:100%;border-collapse:collapse;font-size:13px}
+
+/* ── Tables ── */
+.table-responsive-wrapper{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%}
+.stmt-table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px}
 .stmt-table th{background:#0F172A;color:#fff;padding:10px 14px;text-align:left;font-weight:500;white-space:nowrap}
 .stmt-table td{padding:8px 14px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
 .stmt-table tr:hover td{background:#F8FAFC}
 .stmt-table tfoot td{font-weight:600;border-top:2px solid #E2E8F0;background:#F8FAFC;padding:10px 14px}
 .stmt-table .dr{color:#16A34A}.stmt-table .cr{color:#DC2626}
+
+/* ── Summary cards ── */
 .summary-card{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:16px 20px}
 .summary-card .label{font-size:12px;color:#64748B;margin-bottom:4px}
 .summary-card .value{font-size:22px;font-weight:700;color:#0F172A}
 .summary-card.green{border-left:4px solid #16A34A}.summary-card.green .value{color:#16A34A}
 .summary-card.red{border-left:4px solid #DC2626}.summary-card.red .value{color:#DC2626}
 .summary-card.blue{border-left:4px solid #2563EB}.summary-card.blue .value{color:#2563EB}
+
+/* ── Buttons ── */
 .btn-primary{background:var(--pri);border-color:var(--pri)}
 .btn-primary:hover{background:var(--pri-dk);border-color:var(--pri-dk)}
 .btn-xs{padding:2px 8px;font-size:12px}
-@media print{.sidebar,.topbar,.no-print{display:none!important}.main{margin:0;padding:12px}.card{border:none;box-shadow:none}body{background:#fff}.stmt-table th{background:#333!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-only{display:block!important}}
+
+/* ── Responsive breakpoints ── */
+@media (max-width:991.98px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.sidebar-open{transform:translateX(0)}
+  .topbar{left:0}
+  .main{margin-left:0;padding:16px}
+  .sidebar-toggle{display:flex;align-items:center;justify-content:center}
+  .topbar-title{max-width:160px}
+}
+@media (max-width:767.98px){
+  .main{padding:12px}
+  .page-header h1{font-size:16px}
+  .summary-card .value{font-size:18px}
+  .topbar-right .btn{font-size:11px;padding:3px 8px}
+  .topbar-right select{display:none}
+  .topbar-right .badge{display:none}
+  .topbar-right>span.text-muted{display:none}
+  .row.g-3>[class*='col-md-']{margin-bottom:0}
+  /* Responsive modal tweaks */
+  .modal-xl,.modal-lg{--bs-modal-width:95vw}
+  /* BOM/WO form: unstack header on mobile */
+  .sticky-top{position:static!important}
+  /* Page header on small screens */
+  .page-header{flex-direction:column;align-items:flex-start;gap:8px}
+  /* Card header with buttons */
+  .card-header.d-flex{flex-wrap:wrap;gap:6px}
+}
+@media (max-width:575.98px){
+  .main{padding:8px}
+  .page-header h1{font-size:15px}
+  .summary-card .value{font-size:16px}
+  .btn-group.btn-group-sm .btn{padding:2px 6px;font-size:11px}
+}
+
+/* ── Global table responsive helper ── */
+/* Use .hide-sm on th/td to hide columns on mobile */
+/* (individual page styles override with #tableId .hide-sm) */
+
+/* ── Print ── */
+@media print{.sidebar,.topbar,.no-print{display:none!important}.main{margin:0!important;padding:12px}.card{border:none;box-shadow:none}body{background:#fff}.stmt-table th{background:#333!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-only{display:block!important}}
 </style>
 </head>
 <body>
@@ -344,10 +412,17 @@ body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#F1F5F9;fon
   </ul>
 </div>
 
+<!-- Mobile sidebar overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
 <div class="topbar">
-  <div class="d-flex align-items-center gap-3">
+  <div class="d-flex align-items-center gap-2" style="min-width:0;flex:1">
+    <!-- Hamburger (mobile only) -->
+    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()" title="Toggle Menu" aria-label="Toggle navigation">
+      <i class="fas fa-bars"></i>
+    </button>
     <span class="topbar-title"><?= htmlspecialchars($pageTitle ?? '') ?></span>
-    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 small" 
+    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 small d-none d-md-inline-flex" 
             onclick="document.dispatchEvent(new KeyboardEvent('keydown', {key:'g', altKey:true}))" 
             title="Search vouchers, reports & masters (Alt+G / Ctrl+K)">
       <i class="fas fa-search me-1"></i> Go To <kbd class="bg-primary text-white border-0 ms-1 small">Alt+G</kbd>
@@ -361,7 +436,7 @@ body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#F1F5F9;fon
       $curBranches  = Database::fetchAll("SELECT id, name FROM branches WHERE company_id=? ORDER BY name", [$curCompId]);
       $curBranchId  = Auth::branchId();
     ?>
-    <?php if($fy):?><span class="badge bg-secondary small"><?= htmlspecialchars($fy['name']) ?></span><?php endif;?>
+    <?php if($fy):?><span class="badge bg-secondary small d-none d-lg-inline"><?= htmlspecialchars($fy['name']) ?></span><?php endif;?>
     
     <form action="<?= BASE_URL ?>switch_company.php" method="POST" class="d-flex align-items-center gap-1 m-0">
         <select name="company_id" class="form-select form-select-sm py-0 px-2 small bg-light fw-bold border-primary text-primary" onchange="this.form.submit()" style="font-size:12px; height:28px;">
@@ -382,8 +457,8 @@ body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#F1F5F9;fon
         <?php endif; ?>
     </form>
 
-    <span class="text-muted small ms-1"><i class="fas fa-user me-1"></i><?= htmlspecialchars(Auth::name()) ?></span>
-    <a href="<?= BASE_URL ?>logout.php" class="btn btn-sm btn-outline-secondary btn-xs"><i class="fas fa-right-from-bracket"></i></a>
+    <span class="text-muted small ms-1 d-none d-md-inline"><i class="fas fa-user me-1"></i><?= htmlspecialchars(Auth::name()) ?></span>
+    <a href="<?= BASE_URL ?>logout.php" class="btn btn-sm btn-outline-secondary btn-xs" title="Logout"><i class="fas fa-right-from-bracket"></i></a>
   </div>
 </div>
 
@@ -391,6 +466,8 @@ body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#F1F5F9;fon
 
 <script>
 window.BASE_URL = '<?= BASE_URL ?>';
+
+// ── Sidebar Section Toggle ──
 function toggleSection(header) {
     header.classList.toggle('open');
     const subMenu = header.nextElementSibling;
@@ -398,5 +475,41 @@ function toggleSection(header) {
         subMenu.style.display = (subMenu.style.display === 'none' || !subMenu.style.display) ? 'block' : 'none';
     }
 }
+
+// ── Mobile Sidebar Toggle ──
+const _sidebar  = document.querySelector('.sidebar');
+const _overlay  = document.getElementById('sidebarOverlay');
+const _toggleBtn = document.getElementById('sidebarToggle');
+
+function toggleSidebar() {
+    const isOpen = _sidebar.classList.contains('sidebar-open');
+    isOpen ? closeSidebar() : openSidebar();
+}
+function openSidebar() {
+    _sidebar.classList.add('sidebar-open');
+    _overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+function closeSidebar() {
+    _sidebar.classList.remove('sidebar-open');
+    _overlay.classList.remove('active');
+    document.body.style.overflow = '';
+}
+
+// Close sidebar on nav link click (mobile)
+document.querySelectorAll('.sidebar .nav-item > a').forEach(function(link) {
+    link.addEventListener('click', function() {
+        if (window.innerWidth < 992) closeSidebar();
+    });
+});
+
+// Handle resize: restore desktop layout
+window.addEventListener('resize', function() {
+    if (window.innerWidth >= 992) {
+        _sidebar.classList.remove('sidebar-open');
+        _overlay.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+});
 </script>
 <script src="<?= BASE_URL ?>assets/js/keyboard_shortcuts.js"></script>

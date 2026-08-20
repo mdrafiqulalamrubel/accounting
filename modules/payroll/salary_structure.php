@@ -238,15 +238,22 @@ include BASE_PATH . 'templates/header.php';
 </div>
 
 <script>
-const ssModal   = new bootstrap.Modal(document.getElementById('ssModal'));
-const compModal = new bootstrap.Modal(document.getElementById('compModal'));
+let ssModal, compModal;
+function getSsModal() {
+    if (!ssModal) ssModal = new bootstrap.Modal(document.getElementById('ssModal'));
+    return ssModal;
+}
+function getCompModal() {
+    if (!compModal) compModal = new bootstrap.Modal(document.getElementById('compModal'));
+    return compModal;
+}
 
 function editStructure(id, name, active) {
     document.getElementById('ssId').value     = id;
     document.getElementById('ssName').value   = name;
     document.getElementById('ssActive').checked = !!active;
     document.getElementById('ssModalTitle').textContent = 'Edit Structure';
-    ssModal.show();
+    getSsModal().show();
 }
 
 function saveStructure() {
@@ -261,7 +268,7 @@ function saveStructure() {
         })
     }).then(r=>r.json()).then(res => {
         showToast(res.msg, res.ok?'success':'danger');
-        if (res.ok) { ssModal.hide(); location.reload(); }
+        if (res.ok) { getSsModal().hide(); location.reload(); }
     });
 }
 
@@ -286,7 +293,7 @@ function manageComponents(id, name) {
         });
     });
 
-    compModal.show();
+    getCompModal().show();
 }
 
 function toggleTypeAll(type, master) {
@@ -311,7 +318,7 @@ function saveComponents() {
         })
     }).then(r=>r.json()).then(res => {
         showToast(res.msg, res.ok?'success':'danger');
-        if (res.ok) { compModal.hide(); location.reload(); }
+        if (res.ok) { getCompModal().hide(); location.reload(); }
     });
 }
 

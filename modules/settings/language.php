@@ -297,7 +297,10 @@ include '../../templates/header.php';
 
 <script>
 const LANG_URL = window.location.pathname;
-const langModal = new bootstrap.Modal(document.getElementById('langModal'));
+let langModal;
+document.addEventListener('DOMContentLoaded', () => {
+    langModal = new bootstrap.Modal(document.getElementById('langModal'));
+});
 
 function switchLang(code) {
     fetch(LANG_URL, {method:'POST', body: new URLSearchParams({action:'switch_lang', code})})

@@ -332,8 +332,10 @@ include '../../templates/header.php';
     </div>
 </div>
 
-<script>
-const custModal = new bootstrap.Modal(document.getElementById('customerModal'));
+let custModal;
+document.addEventListener('DOMContentLoaded', () => {
+    custModal = new bootstrap.Modal(document.getElementById('customerModal'));
+});
 
 function editCustomer(id) {
     fetch('index.php', {

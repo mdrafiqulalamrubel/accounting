@@ -465,7 +465,11 @@ include BASE_PATH . 'templates/header.php';
 </div>
 
 <script>
-const dayModal = new bootstrap.Modal(document.getElementById('dayEditModal'));
+let dayModal;
+function getDayModal() {
+    if (!dayModal) dayModal = new bootstrap.Modal(document.getElementById('dayEditModal'));
+    return dayModal;
+}
 const EMP_IDS  = <?= json_encode($empIds) ?>;
 
 // Bulk save state
@@ -481,7 +485,7 @@ function openDayEdit(empId, date, currentStatus) {
     document.getElementById('deRemarks').value  = '';
     document.getElementById('dayEditTitle').textContent =
         'Attendance: ' + date;
-    dayModal.show();
+    getDayModal().show();
 }
 
 function saveDay() {
@@ -504,7 +508,7 @@ function saveDay() {
     }).then(r=>r.json()).then(res => {
         showToast(res.msg, res.ok?'success':'danger');
         if (res.ok) {
-            dayModal.hide();
+            getDayModal().hide();
             // Update cell in grid
             const cells = document.querySelectorAll(`td[title="${date}"]`);
             const colors = <?= json_encode($statusColors) ?>;

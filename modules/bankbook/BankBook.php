@@ -70,21 +70,19 @@ class BankBook
                 jl.dr_amount,
                 jl.cr_amount,
                 je.id                  AS je_id,
-                GROUP_CONCAT(
-                    DISTINCT opp.name
-                    ORDER BY opp.name
-                    SEPARATOR ", "
-                )                      AS particulars
+                (
+                    SELECT GROUP_CONCAT(DISTINCT c2.name SEPARATOR ", ")
+                    FROM journal_lines jl2
+                    JOIN chart_of_accounts c2 ON c2.id = jl2.account_id
+                    WHERE jl2.journal_entry_id = je.id
+                      AND jl2.account_id <> jl.account_id
+                ) AS particulars
              FROM journal_lines jl
-             JOIN journal_entries je   ON je.id  = jl.journal_entry_id
-             LEFT JOIN journal_lines  opp_jl ON opp_jl.journal_entry_id = je.id
-                                            AND opp_jl.id <> jl.id
-             LEFT JOIN chart_of_accounts opp  ON opp.id = opp_jl.account_id
+             JOIN journal_entries je ON je.id = jl.journal_entry_id
              WHERE jl.account_id = ?
                AND je.company_id = ?
                AND je.status     = "posted"
                AND je.entry_date BETWEEN ? AND ?
-             GROUP BY jl.id
              ORDER BY je.entry_date ASC, je.id ASC',
             [$accountId, $companyId, $fromDate, $toDate]
         );

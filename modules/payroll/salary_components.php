@@ -226,8 +226,13 @@ include BASE_PATH . 'templates/header.php';
     </div>
 </div>
 
+
 <script>
-const compModal = new bootstrap.Modal(document.getElementById('compModal'));
+let compModal;
+function getCompModal() {
+    if (!compModal) compModal = new bootstrap.Modal(document.getElementById('compModal'));
+    return compModal;
+}
 
 function toggleBasis() {
     const t = document.getElementById('compCalcType').value;
@@ -254,7 +259,7 @@ function editComp(id) {
         document.getElementById('compActive').checked  = !!parseInt(c.is_active);
         document.getElementById('compModalTitle').textContent = 'Edit Component';
         toggleBasis();
-        compModal.show();
+        getCompModal().show();
     });
 }
 
@@ -277,7 +282,7 @@ function saveComp() {
         })
     }).then(r=>r.json()).then(res => {
         showToast(res.msg, res.ok?'success':'danger');
-        if (res.ok) { compModal.hide(); location.reload(); }
+        if (res.ok) { getCompModal().hide(); location.reload(); }
     });
 }
 

@@ -10,6 +10,9 @@ $companyId = Auth::companyId();
 $pageTitle = 'Bill of Materials';
 
 // ── AJAX ────────────────────────────────────────────────────────────────────
+// Resolve correct self URL for AJAX (works even when included via bom/index.php)
+define('BOM_LIST_URL', BASE_URL . 'modules/manufacturing/bom_list.php');
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');
     $action = $_POST['action'] ?? '';
@@ -18,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo json_encode(Manufacturing::deleteBOM((int)$_POST['id'], $companyId));
         } elseif ($action === 'toggle_active') {
             $bom = Database::fetchOne('SELECT is_active FROM bom_headers WHERE id=? AND company_id=?', [(int)$_POST['id'], $companyId]);
+            if (!$bom) throw new Exception('BOM not found.');
             Database::execute('UPDATE bom_headers SET is_active=? WHERE id=? AND company_id=?',
                 [(int)!$bom['is_active'], (int)$_POST['id'], $companyId]);
             echo json_encode(['ok' => true, 'msg' => 'BOM status updated.']);
@@ -128,7 +132,7 @@ include BASE_PATH . 'templates/header.php';
                     </td>
                     <td>
                         <div class="btn-group btn-group-sm">
-                            <a href="<?= BASE_URL ?>modules/manufacturing/bom_form.php?id=<?= $b['id'] ?>"
+                            <a href="<?= BASE_URL ?>modules/manufacturing/bom_form.php?edit=<?= $b['id'] ?>"
                                class="btn btn-outline-primary" title="Edit">
                                 <i class="fas fa-edit"></i>
                             </a>
@@ -188,15 +192,19 @@ include BASE_PATH . 'templates/header.php';
 </div>
 
 <script>
-const feasModal = new bootstrap.Modal(document.getElementById('feasibilityModal'));
+const BOM_LIST_URL = '<?= BASE_URL ?>modules/manufacturing/bom_list.php';
+let feasModal;
+document.addEventListener('DOMContentLoaded', () => {
+    feasModal = new bootstrap.Modal(document.getElementById('feasibilityModal'));
+});
 
 function toggleActive(id) {
     const fd = new FormData();
     fd.append('action', 'toggle_active');
     fd.append('id', id);
-    fetch('', { method: 'POST', body: fd })
+    fetch(BOM_LIST_URL, { method: 'POST', body: fd })
         .then(r => r.json())
-        .then(d => { if (d.ok) location.reload(); else alert(d.msg); });
+        .then(d => { if (d.ok) location.reload(); else showToast(d.msg, 'danger'); });
 }
 
 function deleteBOM(id) {
@@ -204,11 +212,11 @@ function deleteBOM(id) {
     const fd = new FormData();
     fd.append('action', 'delete');
     fd.append('id', id);
-    fetch('', { method: 'POST', body: fd })
+    fetch(BOM_LIST_URL, { method: 'POST', body: fd })
         .then(r => r.json())
         .then(d => {
-            alert(d.msg);
-            if (d.ok) location.reload();
+            showToast(d.msg, d.ok ? 'success' : 'danger');
+            if (d.ok) setTimeout(() => location.reload(), 800);
         });
 }
 
@@ -228,7 +236,7 @@ function runFeasibilityCheck() {
     fd.append('bom_id', bomId);
     fd.append('qty', qty);
 
-    fetch('', { method: 'POST', body: fd })
+    fetch(BOM_LIST_URL, { method: 'POST', body: fd })
     .then(r => r.json())
     .then(data => {
         const alertEl = document.getElementById('feasibilityStatusAlert');

@@ -92,8 +92,10 @@ include BASE_PATH . 'templates/header.php';
     </div></div>
 </div>
 
-<script>
-const plModal = new bootstrap.Modal(document.getElementById('plModal'));
+let plModal;
+document.addEventListener('DOMContentLoaded', () => {
+    plModal = new bootstrap.Modal(document.getElementById('plModal'));
+});
 function openModal(id,d=null) {
     document.getElementById('plId').value = id||0;
     document.getElementById('plName').value = d?.name||'';
