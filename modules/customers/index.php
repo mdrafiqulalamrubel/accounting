@@ -332,6 +332,7 @@ include '../../templates/header.php';
     </div>
 </div>
 
+<script>
 let custModal;
 document.addEventListener('DOMContentLoaded', () => {
     custModal = new bootstrap.Modal(document.getElementById('customerModal'));
